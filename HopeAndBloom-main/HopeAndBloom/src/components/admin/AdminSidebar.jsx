@@ -7,6 +7,7 @@ const navigation = [
   { id: 'appointments', label: 'Appointments', icon: '▦' },
   { id: 'promo-alerts', label: 'Promo alerts', icon: '!' },
   { id: 'programs', label: 'Programs', icon: '✿' },
+  { id: 'testimonials', label: 'Testimonials', icon: '“' },
   { id: 'settings', label: 'Settings', icon: '⚙' }
 ];
 

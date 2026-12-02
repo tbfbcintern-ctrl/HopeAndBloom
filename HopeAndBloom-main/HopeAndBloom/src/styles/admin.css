@@ -514,6 +514,99 @@
   color: var(--teal-primary);
 }
 
+.admin-testimonials-help {
+  margin-top: 0.9rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.admin-testimonial-manager {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.1rem;
+}
+
+.admin-testimonial-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.admin-testimonial-card,
+.admin-testimonial-empty {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.admin-testimonial-card.is-hidden {
+  background: #faf9f6;
+}
+
+.admin-testimonial-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.admin-testimonial-heading h3 {
+  margin-top: 0.4rem;
+  font-size: 0.94rem;
+}
+
+.admin-testimonial-quote {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.admin-testimonial-empty {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.admin-testimonial-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.admin-testimonial-form h3 {
+  font-size: 1rem;
+}
+
+.admin-testimonial-form > p {
+  margin-top: -0.5rem;
+  color: var(--muted);
+  font-size: 0.77rem;
+}
+
+.admin-testimonial-form .form-group {
+  gap: 0.35rem;
+}
+
+.admin-testimonial-form label {
+  font-size: 0.78rem;
+}
+
+.admin-testimonial-form input,
+.admin-testimonial-form textarea {
+  padding: 0.65rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.admin-testimonial-submit {
+  width: 100%;
+  justify-content: center;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.8rem;
+}
+
 .admin-appointment-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(310px, 0.95fr);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_PROGRAMS, getPrograms, PROGRAMS_UPDATED_EVENT } from '../../data/programs.js';
+import { getTestimonials, TESTIMONIALS_UPDATED_EVENT } from '../../data/testimonials.js';
 import { SectionHeading } from './SectionHeading.jsx';
 
 const steps = [
@@ -153,6 +154,143 @@ export function RoadmapSection() {
             </article>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+export function TestimonialsSection() {
+  const [testimonials, setTestimonials] = useState([]);
+  const [testimonialError, setTestimonialError] = useState('');
+  const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
+  const [isCarouselHovered, setIsCarouselHovered] = useState(false);
+  const [isCarouselFocused, setIsCarouselFocused] = useState(false);
+
+  useEffect(() => {
+    const refreshTestimonials = () => {
+      try {
+        setTestimonials(getTestimonials());
+        setTestimonialError('');
+      } catch (error) {
+        setTestimonialError(error.message);
+      }
+    };
+
+    refreshTestimonials();
+    window.addEventListener(TESTIMONIALS_UPDATED_EVENT, refreshTestimonials);
+    window.addEventListener('storage', refreshTestimonials);
+    return () => {
+      window.removeEventListener(TESTIMONIALS_UPDATED_EVENT, refreshTestimonials);
+      window.removeEventListener('storage', refreshTestimonials);
+    };
+  }, []);
+
+  const publishedTestimonials = testimonials.filter((testimonial) => testimonial.active);
+  const currentTestimonialIndex = Math.min(
+    activeTestimonialIndex,
+    Math.max(0, publishedTestimonials.length - 1)
+  );
+  const isCarouselPaused = isCarouselHovered || isCarouselFocused;
+
+  useEffect(() => {
+    setActiveTestimonialIndex((index) => (
+      Math.max(0, Math.min(index, publishedTestimonials.length - 1))
+    ));
+  }, [publishedTestimonials.length]);
+
+  useEffect(() => {
+    if (publishedTestimonials.length < 2 || isCarouselPaused) {
+      return undefined;
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setActiveTestimonialIndex((index) => (index + 1) % publishedTestimonials.length);
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [publishedTestimonials.length, isCarouselPaused]);
+
+  const showTestimonial = (index) => {
+    setActiveTestimonialIndex(
+      (index + publishedTestimonials.length) % publishedTestimonials.length
+    );
+  };
+
+  return (
+    <section id="testimonials" className="testimonials-section" aria-labelledby="testimonials-title">
+      <div className="wrap">
+        <SectionHeading badge="FAMILY STORIES" title="Parent Testimonials" id="testimonials-title">
+          Hear from families who have shared their experience with Hope &amp; Bloom.
+        </SectionHeading>
+        {testimonialError && <p className="service-program-error" role="alert">{testimonialError}</p>}
+        {publishedTestimonials.length > 0 ? (
+          <div
+            className="testimonials-carousel"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Parent testimonials"
+            onMouseEnter={() => setIsCarouselHovered(true)}
+            onMouseLeave={() => setIsCarouselHovered(false)}
+            onFocusCapture={() => setIsCarouselFocused(true)}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setIsCarouselFocused(false);
+              }
+            }}
+            onTouchStart={() => setIsCarouselHovered(true)}
+            onTouchEnd={() => setIsCarouselHovered(false)}
+          >
+            <article
+              className="testimonial-card testimonials-carousel-slide"
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${currentTestimonialIndex + 1} of ${publishedTestimonials.length}`}
+              aria-live={isCarouselPaused ? 'polite' : 'off'}
+            >
+              <span className="testimonial-quote-mark" aria-hidden="true">“</span>
+              <blockquote>{publishedTestimonials[currentTestimonialIndex].quote}</blockquote>
+              <p className="testimonial-author">{publishedTestimonials[currentTestimonialIndex].author}</p>
+            </article>
+            {publishedTestimonials.length > 1 && (
+              <div className="testimonials-carousel-controls">
+                <button
+                  className="testimonials-carousel-arrow"
+                  type="button"
+                  aria-label="Previous testimonial"
+                  onClick={() => showTestimonial(currentTestimonialIndex - 1)}
+                >
+                  ‹
+                </button>
+                <div className="testimonials-carousel-dots" aria-label="Choose a testimonial">
+                  {publishedTestimonials.map((testimonial, index) => (
+                    <button
+                      key={testimonial.id}
+                      className={`testimonials-carousel-dot${index === currentTestimonialIndex ? ' is-active' : ''}`}
+                      type="button"
+                      aria-label={`Show testimonial ${index + 1}`}
+                      aria-pressed={index === currentTestimonialIndex}
+                      onClick={() => showTestimonial(index)}
+                    />
+                  ))}
+                </div>
+                <button
+                  className="testimonials-carousel-arrow"
+                  type="button"
+                  aria-label="Next testimonial"
+                  onClick={() => showTestimonial(currentTestimonialIndex + 1)}
+                >
+                  ›
+                </button>
+              </div>
+            )}
+          </div>
+        ) : !testimonialError ? (
+          <p className="testimonials-empty">Family stories will appear here as they are shared.</p>
+        ) : null}
       </div>
     </section>
   );

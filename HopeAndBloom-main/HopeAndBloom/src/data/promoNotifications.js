@@ -3,7 +3,15 @@ import { readStoredJson, writeStoredJson } from './storage.js';
 const STORAGE_KEY = 'hope-and-bloom:demo-promo-notifications:v1';
 export const PROMO_NOTIFICATIONS_UPDATED_EVENT = 'hope-and-bloom:promo-notifications-updated';
 
-const PAYMENT_METHODS = new Set(['gcash', 'maya', 'card']);
+const PAYMENT_METHODS = new Set([
+  'gcash',
+  'maya',
+  'card',
+  'bdo',
+  'rcbc',
+  'landbank',
+  'cash'
+]);
 
 function isPromoNotification(value) {
   return value !== null

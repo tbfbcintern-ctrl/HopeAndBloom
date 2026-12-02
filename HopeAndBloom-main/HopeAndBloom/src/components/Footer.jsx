@@ -17,6 +17,7 @@ export function Footer() {
             <a href="#approach">Approach</a>
             <a href="#services">Programs</a>
             <a href="#roadmap">How It Works</a>
+            <a href="#testimonials">Testimonials</a>
             <a href="#faq">FAQs</a>
             <a href="#contact">Contact</a>
           </div>

@@ -45,6 +45,16 @@
 }
 
 @media (max-width: 680px) {
+  .footer-content {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .footer-links {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+  }
   .admin-shell {
     display: block;
   }
@@ -66,23 +76,33 @@
     height: 42px;
   }
   .admin-nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.3rem;
-    overflow-x: auto;
-    padding-bottom: 0.3rem;
+    overflow: visible;
+    padding-bottom: 0;
   }
   .admin-nav-item {
     width: auto;
+    min-width: 0;
     min-height: 40px;
-    flex: 0 0 auto;
-    gap: 0.45rem;
-    padding: 0.5rem 0.65rem;
-    font-size: 0.78rem;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.5rem 0.3rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
   }
   .admin-nav-icon {
     width: auto;
+    font-size: 0.95rem;
   }
-  .admin-nav-count,
+  .admin-nav-count {
+    min-width: 1.1rem;
+    height: 1.1rem;
+    margin-left: 0;
+    padding: 0 0.2rem;
+    font-size: 0.62rem;
+  }
   .admin-back-link {
     display: none;
   }
@@ -106,7 +126,11 @@
   .admin-program-manager {
     grid-template-columns: 1fr;
   }
-  .admin-program-card-heading {
+  .admin-testimonial-manager {
+    grid-template-columns: 1fr;
+  }
+  .admin-program-card-heading,
+  .admin-testimonial-heading {
     flex-direction: column;
   }
   .admin-appointment-layout {
@@ -162,25 +186,17 @@
     max-height: calc(100vh - 1rem);
     padding: 1rem;
   }
+  .promo-checkout-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .promo-checkout-summary {
+    gap: 0.65rem;
+  }
   .promo-checkout-header .about-detail-close {
     flex-basis: 32px;
     width: 32px;
     height: 32px;
-  }
-  .promo-checkout-dialog .about-detail-summary {
-    font-size: 0.9rem;
-  }
-  .promo-checkout-method-row {
-    grid-template-columns: 1fr;
-    gap: 0.3rem;
-  }
-  .promo-checkout-summary {
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-    padding: 0.85rem;
-  }
-  .promo-checkout-form {
-    margin-top: 0.65rem;
   }
   .home-request-fields {
     grid-template-columns: 1fr;
@@ -211,6 +227,9 @@
 }
 
 @media (max-width: 380px) {
+  .admin-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   header .brand-logo {
     width: 7rem;
   }
@@ -222,8 +241,24 @@
 }
 
 @media (max-width: 480px) {
-  .promo-checkout-fields {
-    grid-template-columns: 1fr;
+  .promo-payment-method-grid {
+    gap: 0.4rem;
+  }
+  .promo-payment-option {
+    gap: 0.4rem;
+    min-height: 3.2rem;
+    padding: 0.45rem;
+  }
+  .promo-payment-mark {
+    flex-basis: 1.8rem;
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+  .promo-payment-label strong {
+    font-size: 0.74rem;
+  }
+  .promo-payment-label small {
+    font-size: 0.61rem;
   }
 }
 

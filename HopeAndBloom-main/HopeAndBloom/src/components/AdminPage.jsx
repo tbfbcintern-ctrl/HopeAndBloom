@@ -19,12 +19,18 @@ import {
   savePrograms
 } from '../data/programs.js';
 import {
+  getTestimonials,
+  saveTestimonials,
+  TESTIMONIALS_UPDATED_EVENT
+} from '../data/testimonials.js';
+import {
   getDemoPromoNotifications,
   markDemoPromoNotificationsRead,
   PROMO_NOTIFICATIONS_UPDATED_EVENT
 } from '../data/promoNotifications.js';
 import { AppointmentSection } from './admin/AppointmentSection.jsx';
 import { ProgramsSection } from './admin/ProgramsSection.jsx';
+import { TestimonialsSection } from './admin/TestimonialsSection.jsx';
 import { WalkInInquirySection } from './admin/WalkInInquirySection.jsx';
 import { AdminSidebar } from './admin/AdminSidebar.jsx';
 import { AppointmentConflictDialog } from './admin/AppointmentConflictDialog.jsx';
@@ -47,6 +53,10 @@ function createEmptyWalkInForm() {
 
 function createEmptyProgramForm() {
   return { title: '', age: '', description: '' };
+}
+
+function createEmptyTestimonialForm() {
+  return { quote: '', author: '' };
 }
 
 const sectionCopy = {
@@ -75,6 +85,11 @@ const sectionCopy = {
     title: 'Programs',
     description: 'Manage the services families see on the Hope and Bloom website.'
   },
+  testimonials: {
+    eyebrow: 'FAMILY STORIES',
+    title: 'Testimonials',
+    description: 'Manage parent testimonials shown on the Hope and Bloom website.'
+  },
   'promo-alerts': {
     eyebrow: 'PROMO ACTIVITY',
     title: 'Promo alerts',
@@ -102,6 +117,11 @@ export function AdminPage() {
   const [programNotice, setProgramNotice] = useState('');
   const [editingProgramId, setEditingProgramId] = useState('');
   const [programForm, setProgramForm] = useState(createEmptyProgramForm);
+  const [testimonials, setTestimonials] = useState([]);
+  const [testimonialError, setTestimonialError] = useState('');
+  const [testimonialNotice, setTestimonialNotice] = useState('');
+  const [editingTestimonialId, setEditingTestimonialId] = useState('');
+  const [testimonialForm, setTestimonialForm] = useState(createEmptyTestimonialForm);
   const [promoNotifications, setPromoNotifications] = useState([]);
   const [promoNotificationError, setPromoNotificationError] = useState('');
   const section = sectionCopy[activeSection];
@@ -137,6 +157,15 @@ export function AdminPage() {
       }
     };
 
+    const refreshTestimonials = () => {
+      try {
+        setTestimonials(getTestimonials());
+        setTestimonialError('');
+      } catch (error) {
+        setTestimonialError(error.message);
+      }
+    };
+
     const refreshPromoNotifications = () => {
       try {
         setPromoNotifications(getDemoPromoNotifications());
@@ -149,11 +178,13 @@ export function AdminPage() {
     refreshInquiries();
     refreshAppointments();
     refreshPrograms();
+    refreshTestimonials();
     refreshPromoNotifications();
     const subscriptions = [
       [INQUIRIES_UPDATED_EVENT, refreshInquiries],
       [APPOINTMENTS_UPDATED_EVENT, refreshAppointments],
       [PROGRAMS_UPDATED_EVENT, refreshPrograms],
+      [TESTIMONIALS_UPDATED_EVENT, refreshTestimonials],
       [PROMO_NOTIFICATIONS_UPDATED_EVENT, refreshPromoNotifications]
     ];
 
@@ -337,6 +368,91 @@ export function AdminPage() {
     setProgramNotice('');
   };
 
+  const persistTestimonials = (updatedTestimonials, successMessage) => {
+    try {
+      saveTestimonials(updatedTestimonials);
+      setTestimonials(updatedTestimonials);
+      setTestimonialError('');
+      setTestimonialNotice(successMessage);
+      return true;
+    } catch (error) {
+      setTestimonialNotice('');
+      setTestimonialError(error.message);
+      return false;
+    }
+  };
+
+  const saveTestimonial = (event) => {
+    event.preventDefault();
+    const quote = testimonialForm.quote.trim();
+    const author = testimonialForm.author.trim();
+    const isEditing = Boolean(editingTestimonialId);
+    const updatedTestimonials = isEditing
+      ? testimonials.map((testimonial) => (
+        testimonial.id === editingTestimonialId
+          ? { ...testimonial, quote, author }
+          : testimonial
+      ))
+      : [{
+        id: `testimonial-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        quote,
+        author,
+        active: true
+      }, ...testimonials];
+
+    const successMessage = isEditing
+      ? 'Testimonial changes saved in this browser.'
+      : 'Testimonial added and published on the website in this browser.';
+    if (persistTestimonials(updatedTestimonials, successMessage)) {
+      setTestimonialForm(createEmptyTestimonialForm());
+      setEditingTestimonialId('');
+    }
+  };
+
+  const editTestimonial = (testimonial) => {
+    setEditingTestimonialId(testimonial.id);
+    setTestimonialForm({
+      quote: testimonial.quote,
+      author: testimonial.author
+    });
+    setTestimonialNotice('');
+    setTestimonialError('');
+  };
+
+  const toggleTestimonialVisibility = (testimonial) => {
+    const active = !testimonial.active;
+    const updatedTestimonials = testimonials.map((item) => (
+      item.id === testimonial.id ? { ...item, active } : item
+    ));
+    persistTestimonials(
+      updatedTestimonials,
+      active
+        ? 'Testimonial published on the website in this browser.'
+        : 'Testimonial hidden from the website in this browser.'
+    );
+  };
+
+  const removeTestimonial = (id) => {
+    if (!window.confirm('Remove this testimonial from this browser?')) {
+      return;
+    }
+
+    const updatedTestimonials = testimonials.filter((testimonial) => testimonial.id !== id);
+    if (persistTestimonials(updatedTestimonials, 'Testimonial removed from this browser.')) {
+      if (editingTestimonialId === id) {
+        setTestimonialForm(createEmptyTestimonialForm());
+        setEditingTestimonialId('');
+      }
+    }
+  };
+
+  const cancelTestimonialEdit = () => {
+    setTestimonialForm(createEmptyTestimonialForm());
+    setEditingTestimonialId('');
+    setTestimonialError('');
+    setTestimonialNotice('');
+  };
+
   const selectedDateValue = fromDateKey(selectedDate);
   const moveCalendarMonth = (offset) => {
     const nextMonth = new Date(
@@ -454,6 +570,22 @@ export function AdminPage() {
               onEditProgram={editProgram}
               onToggleProgramVisibility={toggleProgramVisibility}
               onCancelEdit={cancelProgramEdit}
+            />
+          )}
+
+          {activeSection === 'testimonials' && (
+            <TestimonialsSection
+              testimonials={testimonials}
+              error={testimonialError}
+              notice={testimonialNotice}
+              editingTestimonialId={editingTestimonialId}
+              testimonialForm={testimonialForm}
+              setTestimonialForm={setTestimonialForm}
+              onSaveTestimonial={saveTestimonial}
+              onEditTestimonial={editTestimonial}
+              onToggleTestimonialVisibility={toggleTestimonialVisibility}
+              onDeleteTestimonial={removeTestimonial}
+              onCancelEdit={cancelTestimonialEdit}
             />
           )}
 

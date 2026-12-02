@@ -2,35 +2,33 @@
 
 Hope and Bloom Child Development Center website.
 
-## Pagpapatakbo ng site sa local computer
+## Running the site locally
 
-Kailangan ang [Node.js](https://nodejs.org/) para magamit ang npm. Mula sa
-repository root, patakbuhin sa PowerShell:
+You need [Node.js](https://nodejs.org/) to use npm. From the repository root,
+run these commands in PowerShell:
 
 ```powershell
 npm.cmd install
 npm.cmd run dev
 ```
 
-Ginagamit ang `npm.cmd` dahil maaaring harangin ng PowerShell execution policy
-ang `npm` command.
+Use `npm.cmd` because PowerShell's execution policy may block the `npm`
+command.
 
-Buksan sa browser ang URL na ipapakita ni Vite sa terminal, karaniwan ay
-`http://localhost:5173/`. Para ihinto ang server, pindutin ang `Ctrl+C` sa
-terminal.
+Open the URL Vite displays in the terminal, usually
+`http://localhost:5173/`. To stop the server, press `Ctrl+C` in the terminal.
 
 ### Admin preview
 
-Buksan ang `http://localhost:5173/admin` para makita ang admin dashboard preview.
-Lalabas sa **Inquiries** ang mga ipinasa sa contact form, at mase-save ang mga ito
-sa local storage ng kasalukuyang browser. Walang authentication o encryption;
-gamitin lamang ang test details at huwag maglagay ng totoong impormasyon ng
-pamilya o bata. Maaaring magdagdag ng internal comment at markahang done ang
-inquiry. Sa **Appointments**, maaari ring pumili ng petsa sa calendar at gumawa
-ng demo appointment. Sa **Programs**, maaari ring magdagdag, mag-edit, at
-mag-publish o magtago ng serbisyo; makikita ang updates sa public Programs
-section gamit ang parehong browser. Lahat ng ito ay local demo data lang at
-hindi sini-sync sa ibang device o ipinapadala sa email o server.
+Open `http://localhost:5173/admin` to view the admin dashboard preview.
+Contact-form submissions appear under **Inquiries** and are saved in the current
+browser's local storage. There is no authentication or encryption, so use test
+details only; do not enter real family or child information. You can add
+internal comments to inquiries and mark them as done. Under **Appointments**,
+you can select a date and create a demo appointment. Under **Programs**, you can
+add, edit, publish, or hide a service; updates appear in the public Programs
+section in the same browser. This is local demo data only; it is not synced
+across devices or sent to an email address or server.
 
 ### Promo payment preview
 
@@ -43,8 +41,7 @@ do not enter real payment or personal information.
 
 ### Production build
 
-Mula sa repository root, patakbuhin:
-
+From the repository root, run:
 ```powershell
 npm.cmd run build
 ```
@@ -68,3 +65,58 @@ initialized from `HopeAndBloom-main/HopeAndBloom/src/interactions.js`.
 - Headings use Poppins; body text uses Roboto.
 - An ABA therapy session costs 1,200.
 - The assessment package, including a student handbook and uniform, costs 2,500.
+
+## High priority
+Parent testimonials — add real, verified parent stories with consent.
+Therapy team section — profiles for BCBAs, therapists, and clinical staff.
+Center hours and location — address, map, parking, and visiting instructions.
+Insurance and coverage section — providers accepted and what families should prepare.
+Real appointment booking — replace the demo scheduling and connect it to a backend.
+Functional contact submissions — connect the form to email or an API instead of browser storage.
+
+## Useful website sections
+What to bring to the first appointment
+Success stories and measurable milestones
+Children’s resources and parent guides
+Center gallery — therapy rooms, sensory areas, and outdoor spaces
+News and events
+Cancellation and rescheduling policies
+Privacy notice and consent form
+Accessibility and accommodations
+
+
+## Admin improvements
+
+Staff accounts and secure authentication
+Database-backed inquiries and appointments
+Appointment reminders
+Program scheduling and therapist assignment
+Inquiry status and follow-up tracking
+Appointment calendar email notifications
+Exportable reports
+Cloud-hosted images and analytics
+
+## Recommendations
+-payment method 
+reminders
+screenshots
+ref number
+should be the same info w/ inquiries
+
+
+client login/client page
+## main page
+center location
+hopeandbloom email
+contact number
+
+## admin
+calendar that redirects on appoinments
+consultation info
+time/date 
+status;
+        yellow/waiting
+        red/canceled
+        green/start of sessions
+        blue/for re schedule
+promo/ paid /unpaid

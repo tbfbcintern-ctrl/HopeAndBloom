@@ -8,6 +8,7 @@ import {
 import {
   ServicesSection,
   RoadmapSection,
+  TestimonialsSection,
   FaqSection
 } from './sections/ProgramSections.jsx';
 import { ContactSection } from './sections/ContactSection.jsx';
@@ -22,6 +23,7 @@ export function PageSections() {
       <PromoSection />
       <ServicesSection />
       <RoadmapSection />
+      <TestimonialsSection />
       <FaqSection />
       <ContactSection />
     </>

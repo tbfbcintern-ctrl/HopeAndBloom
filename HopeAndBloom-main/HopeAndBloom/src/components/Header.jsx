@@ -16,6 +16,7 @@ export function Header() {
           <a className="nav-link" href="#promo">Promo</a>
           <a className="nav-link" href="#services">Programs</a>
           <a className="nav-link" href="#roadmap">How It Works</a>
+          <a className="nav-link" href="#testimonials">Testimonials</a>
           <a className="nav-link" href="#faq">Questions</a>
           <a className="nav-link" href="#contact">Contact</a>
         </nav>

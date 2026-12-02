@@ -1,7 +1,11 @@
 const paymentMethodLabels = {
-  gcash: 'GCash (preview)',
-  maya: 'Maya (preview)',
-  card: 'Card (preview)'
+  gcash: 'GCash (demo)',
+  maya: 'Maya (demo)',
+  card: 'Card (demo)',
+  bdo: 'BDO (demo)',
+  rcbc: 'RCBC (demo)',
+  landbank: 'LANDBANK (demo)',
+  cash: 'Cash (demo)'
 };
 
 export function PromoNotificationsSection({ notifications, error, onMarkAllRead }) {
