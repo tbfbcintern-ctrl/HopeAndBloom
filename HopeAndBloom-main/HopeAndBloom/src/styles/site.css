@@ -1648,18 +1648,70 @@ section {
   background: var(--bg);
 }
 
+.testimonials-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  align-items: stretch;
+  gap: 1.5rem;
+}
+
+.testimonials-stories-panel,
+.testimonial-submit-panel {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.testimonials-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.testimonials-panel-icon {
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #FFFFFF;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.testimonial-submit-icon {
+  background: var(--teal-soft);
+  color: var(--teal-primary);
+  font-size: 1.25rem;
+}
+
+.testimonials-panel-heading h3 {
+  font-size: 1rem;
+}
+
+.testimonials-panel-heading p {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
 .testimonials-carousel {
-  max-width: 54rem;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .testimonial-card.testimonials-carousel-slide {
   display: grid;
-  min-height: 15rem;
+  min-height: 17rem;
   align-content: center;
   justify-items: center;
   padding: 2rem clamp(1.25rem, 5vw, 4rem);
   text-align: center;
+  background: var(--bg);
 }
 
 .testimonials-carousel-slide blockquote {
@@ -1750,6 +1802,92 @@ section {
 
 .testimonials-empty {
   color: var(--muted);
+  text-align: center;
+}
+
+.testimonial-submit-panel {
+  background: #F7FBF8;
+}
+
+.testimonial-submission-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.testimonial-submission-form > label:not(.testimonial-consent) {
+  margin-top: 0.25rem;
+  color: var(--ink-heading);
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.testimonial-submission-form input:not([type="checkbox"]),
+.testimonial-submission-form textarea {
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: #FFFFFF;
+  color: var(--ink-heading);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.testimonial-submission-form textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.testimonial-submission-form input:focus,
+.testimonial-submission-form textarea:focus {
+  outline: 2px solid var(--teal-primary);
+  outline-offset: 2px;
+}
+
+.testimonial-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.testimonial-consent input,
+.contact-data-consent input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  margin-top: 0.2rem;
+  accent-color: var(--teal-primary);
+}
+
+.testimonial-form-message {
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.65rem;
+  background: var(--teal-soft);
+  color: var(--teal-primary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.testimonial-form-message.is-error {
+  background: #FFF1EE;
+  color: #8C3022;
+}
+
+.testimonial-submit-button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0.2rem;
+}
+
+.testimonial-preview-note {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
   text-align: center;
 }
 
@@ -1883,6 +2021,15 @@ details[open] .faq-icon {
 form#f {
   display: grid;
   gap: 1.15rem;
+}
+
+.contact-data-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 
 .contact-submit-button {

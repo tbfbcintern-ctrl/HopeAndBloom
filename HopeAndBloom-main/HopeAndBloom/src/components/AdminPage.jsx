@@ -14,14 +14,16 @@ import {
 } from '../data/appointments.js';
 import {
   DEFAULT_PROGRAMS,
-  getPrograms,
+  getAdminPrograms,
   PROGRAMS_UPDATED_EVENT,
   savePrograms
 } from '../data/programs.js';
 import {
-  getTestimonials,
-  saveTestimonials,
-  TESTIMONIALS_UPDATED_EVENT
+  createTestimonial,
+  deleteTestimonial,
+  getAdminTestimonials,
+  TESTIMONIALS_UPDATED_EVENT,
+  updateTestimonial
 } from '../data/testimonials.js';
 import {
   getDemoPromoNotifications,
@@ -37,6 +39,8 @@ import { AppointmentConflictDialog } from './admin/AppointmentConflictDialog.jsx
 import { DashboardSection, InquiriesSection } from './admin/InquirySections.jsx';
 import { PromoNotificationsSection } from './admin/PromoNotificationsSection.jsx';
 import { fromDateKey, toDateKey } from '../utils/date.js';
+import { getAdminSession, loginAdmin, logoutAdmin } from '../data/auth.js';
+import { ADMIN_AUTH_REQUIRED_EVENT } from '../data/api.js';
 
 function createEmptyWalkInForm() {
   return {
@@ -78,7 +82,7 @@ const sectionCopy = {
   appointments: {
     eyebrow: 'SCHEDULE',
     title: 'Appointments',
-    description: 'Create and manage local demo appointments on the calendar.'
+    description: 'Create and manage appointments on the shared calendar.'
   },
   programs: {
     eyebrow: 'CENTER SERVICES',
@@ -93,16 +97,21 @@ const sectionCopy = {
   'promo-alerts': {
     eyebrow: 'PROMO ACTIVITY',
     title: 'Promo alerts',
-    description: 'Review demo package selections from this browser.'
+    description: 'Review demo package selections. They are not verified payments.'
   },
   settings: {
     eyebrow: 'ADMINISTRATION',
     title: 'Settings',
-    description: 'Admin access and data storage are not configured in this preview.'
+    description: 'Manage website administration and data access.'
   }
 };
 
 export function AdminPage() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [activeSection, setActiveSection] = useState('dashboard');
   const [inquiries, setInquiries] = useState([]);
   const [inquiryError, setInquiryError] = useState('');
@@ -128,58 +137,96 @@ export function AdminPage() {
   const unreadPromoNotificationCount = promoNotifications.filter(
     (notification) => !notification.isRead
   ).length;
+  const testimonialReviewCount = testimonials.filter((testimonial) => testimonial.pending).length;
 
   useEffect(() => {
-    const refreshInquiries = () => {
+    let active = true;
+    getAdminSession()
+      .then(({ authenticated }) => {
+        if (active) setIsAuthenticated(authenticated);
+      })
+      .catch((error) => {
+        if (active) setAuthError(error.message);
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let active = true;
+    const refreshInquiries = async () => {
       try {
-        setInquiries(getDemoInquiries());
-        setInquiryError('');
+        const savedInquiries = await getDemoInquiries();
+        if (active) {
+          setInquiries(savedInquiries);
+          setInquiryError('');
+        }
       } catch (error) {
-        setInquiryError(error.message);
+        if (active) setInquiryError(error.message);
       }
     };
 
-    const refreshAppointments = () => {
+    const refreshAppointments = async () => {
       try {
-        setAppointments(getDemoAppointments());
-        setAppointmentError('');
+        const savedAppointments = await getDemoAppointments();
+        if (active) {
+          setAppointments(savedAppointments);
+          setAppointmentError('');
+        }
       } catch (error) {
-        setAppointmentError(error.message);
+        if (active) setAppointmentError(error.message);
       }
     };
 
-    const refreshPrograms = () => {
+    const refreshPrograms = async () => {
       try {
-        setPrograms(getPrograms());
-        setProgramError('');
+        const savedPrograms = await getAdminPrograms();
+        if (active) {
+          setPrograms(savedPrograms);
+          setProgramError('');
+        }
       } catch (error) {
-        setProgramError(error.message);
+        if (active) setProgramError(error.message);
       }
     };
 
-    const refreshTestimonials = () => {
+    const refreshTestimonials = async () => {
       try {
-        setTestimonials(getTestimonials());
-        setTestimonialError('');
+        const savedTestimonials = await getAdminTestimonials();
+        if (active) {
+          setTestimonials(savedTestimonials);
+          setTestimonialError('');
+        }
       } catch (error) {
-        setTestimonialError(error.message);
+        if (active) setTestimonialError(error.message);
       }
     };
 
-    const refreshPromoNotifications = () => {
+    const refreshPromoNotifications = async () => {
       try {
-        setPromoNotifications(getDemoPromoNotifications());
-        setPromoNotificationError('');
+        const notifications = await getDemoPromoNotifications();
+        if (active) {
+          setPromoNotifications(notifications);
+          setPromoNotificationError('');
+        }
       } catch (error) {
-        setPromoNotificationError(error.message);
+        if (active) setPromoNotificationError(error.message);
       }
     };
 
-    refreshInquiries();
-    refreshAppointments();
-    refreshPrograms();
-    refreshTestimonials();
-    refreshPromoNotifications();
+    const refreshAll = () => {
+      refreshInquiries();
+      refreshAppointments();
+      refreshPrograms();
+      refreshTestimonials();
+      refreshPromoNotifications();
+    };
+    refreshAll();
     const subscriptions = [
       [INQUIRIES_UPDATED_EVENT, refreshInquiries],
       [APPOINTMENTS_UPDATED_EVENT, refreshAppointments],
@@ -190,33 +237,40 @@ export function AdminPage() {
 
     subscriptions.forEach(([eventName, refresh]) => {
       window.addEventListener(eventName, refresh);
-      window.addEventListener('storage', refresh);
     });
+    const requireSignIn = () => {
+      setAuthError('Your admin session has expired. Please sign in again.');
+      setIsAuthenticated(false);
+    };
+    window.addEventListener(ADMIN_AUTH_REQUIRED_EVENT, requireSignIn);
+    const refreshInterval = window.setInterval(refreshAll, 15000);
 
     return () => {
+      active = false;
       subscriptions.forEach(([eventName, refresh]) => {
         window.removeEventListener(eventName, refresh);
-        window.removeEventListener('storage', refresh);
       });
+      window.removeEventListener(ADMIN_AUTH_REQUIRED_EVENT, requireSignIn);
+      window.clearInterval(refreshInterval);
     };
-  }, []);
+  }, [isAuthenticated]);
 
-  const removeInquiry = (id) => {
-    if (!window.confirm('Delete this demo inquiry from this browser?')) {
+  const removeInquiry = async (id) => {
+    if (!window.confirm('Delete this inquiry permanently?')) {
       return;
     }
 
     try {
-      deleteDemoInquiry(id);
+      await deleteDemoInquiry(id);
       setInquiryError('');
     } catch (error) {
       setInquiryError(error.message);
     }
   };
 
-  const updateInquiry = (id, updates) => {
+  const updateInquiry = async (id, updates) => {
     try {
-      updateDemoInquiry(id, updates);
+      await updateDemoInquiry(id, updates);
       setInquiryError('');
       return true;
     } catch (error) {
@@ -225,10 +279,10 @@ export function AdminPage() {
     }
   };
 
-  const addWalkInInquiry = (event) => {
+  const addWalkInInquiry = async (event) => {
     event.preventDefault();
     try {
-      saveDemoInquiry({ ...walkInForm, source: 'walk-in' });
+      await saveDemoInquiry({ ...walkInForm, source: 'walk-in' });
       setWalkInForm(createEmptyWalkInForm());
       setInquiryError('');
       setActiveSection('inquiries');
@@ -237,13 +291,13 @@ export function AdminPage() {
     }
   };
 
-  const addAppointment = (event) => {
+  const addAppointment = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
 
     try {
-      saveDemoAppointment({
+      await saveDemoAppointment({
         name: String(formData.get('clientName') || ''),
         date: selectedDate,
         time: String(formData.get('time') || ''),
@@ -252,7 +306,7 @@ export function AdminPage() {
       });
       form.reset();
       setAppointmentError('');
-      setAppointmentNotice('Demo appointment saved in this browser. No booking was sent to the center.');
+      setAppointmentNotice('Appointment saved to the database.');
     } catch (error) {
       setAppointmentNotice('');
       if (error.code === 'APPOINTMENT_CONFLICT' || error.code === 'APPOINTMENT_PAST_DATE') {
@@ -270,34 +324,34 @@ export function AdminPage() {
     }
   };
 
-  const removeAppointment = (id) => {
-    if (!window.confirm('Delete this demo appointment from this browser?')) {
+  const removeAppointment = async (id) => {
+    if (!window.confirm('Delete this appointment permanently?')) {
       return;
     }
 
     try {
-      deleteDemoAppointment(id);
+      await deleteDemoAppointment(id);
       setAppointmentError('');
-      setAppointmentNotice('Demo appointment deleted.');
+      setAppointmentNotice('Appointment deleted.');
     } catch (error) {
       setAppointmentNotice('');
       setAppointmentError(error.message);
     }
   };
 
-  const markAllPromoNotificationsRead = () => {
+  const markAllPromoNotificationsRead = async () => {
     try {
-      markDemoPromoNotificationsRead();
+      await markDemoPromoNotificationsRead();
       setPromoNotificationError('');
     } catch (error) {
       setPromoNotificationError(error.message);
     }
   };
 
-  const persistPrograms = (updatedPrograms, successMessage) => {
+  const persistPrograms = async (updatedPrograms, successMessage) => {
     try {
-      savePrograms(updatedPrograms);
-      setPrograms(updatedPrograms);
+      const savedPrograms = await savePrograms(updatedPrograms);
+      setPrograms(savedPrograms);
       setProgramError('');
       setProgramNotice(successMessage);
       return true;
@@ -308,7 +362,7 @@ export function AdminPage() {
     }
   };
 
-  const saveProgram = (event) => {
+  const saveProgram = async (event) => {
     event.preventDefault();
     const title = programForm.title.trim();
     const age = programForm.age.trim();
@@ -329,9 +383,9 @@ export function AdminPage() {
       }, ...programs];
 
     const successMessage = isEditing
-      ? 'Program changes saved in this browser. Published programs appear on the website.'
-      : 'Program added and published on the website in this browser.';
-    if (persistPrograms(updatedPrograms, successMessage)) {
+      ? 'Program changes saved. Published programs appear on the website.'
+      : 'Program added and published on the website.';
+    if (await persistPrograms(updatedPrograms, successMessage)) {
       setProgramForm(createEmptyProgramForm());
       setEditingProgramId('');
     }
@@ -348,16 +402,16 @@ export function AdminPage() {
     setProgramError('');
   };
 
-  const toggleProgramVisibility = (program) => {
+  const toggleProgramVisibility = async (program) => {
     const active = !program.active;
     const updatedPrograms = programs.map((item) => (
       item.id === program.id ? { ...item, active } : item
     ));
-    persistPrograms(
+    await persistPrograms(
       updatedPrograms,
       active
-        ? 'Program published on the website in this browser.'
-        : 'Program hidden from the website in this browser.'
+        ? 'Program published on the website.'
+        : 'Program hidden from the website.'
     );
   };
 
@@ -368,10 +422,9 @@ export function AdminPage() {
     setProgramNotice('');
   };
 
-  const persistTestimonials = (updatedTestimonials, successMessage) => {
+  const persistTestimonial = async (save, successMessage) => {
     try {
-      saveTestimonials(updatedTestimonials);
-      setTestimonials(updatedTestimonials);
+      await save();
       setTestimonialError('');
       setTestimonialNotice(successMessage);
       return true;
@@ -382,28 +435,18 @@ export function AdminPage() {
     }
   };
 
-  const saveTestimonial = (event) => {
+  const saveTestimonial = async (event) => {
     event.preventDefault();
     const quote = testimonialForm.quote.trim();
     const author = testimonialForm.author.trim();
     const isEditing = Boolean(editingTestimonialId);
-    const updatedTestimonials = isEditing
-      ? testimonials.map((testimonial) => (
-        testimonial.id === editingTestimonialId
-          ? { ...testimonial, quote, author }
-          : testimonial
-      ))
-      : [{
-        id: `testimonial-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        quote,
-        author,
-        active: true
-      }, ...testimonials];
-
     const successMessage = isEditing
-      ? 'Testimonial changes saved in this browser.'
-      : 'Testimonial added and published on the website in this browser.';
-    if (persistTestimonials(updatedTestimonials, successMessage)) {
+      ? 'Testimonial changes saved.'
+      : 'Testimonial added and published on the website.';
+    const save = isEditing
+      ? () => updateTestimonial(editingTestimonialId, { quote, author })
+      : () => createTestimonial({ quote, author });
+    if (await persistTestimonial(save, successMessage)) {
       setTestimonialForm(createEmptyTestimonialForm());
       setEditingTestimonialId('');
     }
@@ -419,26 +462,22 @@ export function AdminPage() {
     setTestimonialError('');
   };
 
-  const toggleTestimonialVisibility = (testimonial) => {
+  const toggleTestimonialVisibility = async (testimonial) => {
     const active = !testimonial.active;
-    const updatedTestimonials = testimonials.map((item) => (
-      item.id === testimonial.id ? { ...item, active } : item
-    ));
-    persistTestimonials(
-      updatedTestimonials,
+    await persistTestimonial(
+      () => updateTestimonial(testimonial.id, { active, pending: false }),
       active
-        ? 'Testimonial published on the website in this browser.'
-        : 'Testimonial hidden from the website in this browser.'
+        ? 'Testimonial published on the website.'
+        : 'Testimonial hidden from the website.'
     );
   };
 
-  const removeTestimonial = (id) => {
-    if (!window.confirm('Remove this testimonial from this browser?')) {
+  const removeTestimonial = async (id) => {
+    if (!window.confirm('Remove this testimonial permanently?')) {
       return;
     }
 
-    const updatedTestimonials = testimonials.filter((testimonial) => testimonial.id !== id);
-    if (persistTestimonials(updatedTestimonials, 'Testimonial removed from this browser.')) {
+    if (await persistTestimonial(() => deleteTestimonial(id), 'Testimonial removed.')) {
       if (editingTestimonialId === id) {
         setTestimonialForm(createEmptyTestimonialForm());
         setEditingTestimonialId('');
@@ -466,12 +505,77 @@ export function AdminPage() {
     setAppointmentNotice('');
   };
 
+  const submitAdminLogin = async (event) => {
+    event.preventDefault();
+    setIsSigningIn(true);
+    setAuthError('');
+    try {
+      await loginAdmin(adminPassword);
+      setAdminPassword('');
+      setIsAuthenticated(true);
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const signOut = async () => {
+    try {
+      await logoutAdmin();
+      setIsAuthenticated(false);
+      setAuthError('');
+      setAdminPassword('');
+      setInquiries([]);
+      setAppointments([]);
+      setPrograms(DEFAULT_PROGRAMS);
+      setTestimonials([]);
+      setPromoNotifications([]);
+    } catch (error) {
+      setAuthError(error.message);
+    }
+  };
+
+  if (!authChecked) {
+    return (
+      <main className="admin-login-shell">
+        <p role="status">Checking admin access…</p>
+      </main>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <main className="admin-login-shell">
+        <form className="admin-login-card" onSubmit={submitAdminLogin}>
+          <p className="admin-eyebrow">HOPE &amp; BLOOM ADMIN</p>
+          <h1>Sign in</h1>
+          <p>Enter the administrator password to continue.</p>
+          {authError && <p className="admin-inquiry-error" role="alert">{authError}</p>}
+          <label htmlFor="admin-password">Admin password</label>
+          <input
+            id="admin-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={adminPassword}
+            onChange={(event) => setAdminPassword(event.target.value)}
+          />
+          <button className="btn" type="submit" disabled={isSigningIn}>
+            {isSigningIn ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+      </main>
+    );
+  }
+
   return (
     <div className="admin-shell">
       <AdminSidebar
         activeSection={activeSection}
         inquiryCount={inquiries.length}
         promoNotificationCount={unreadPromoNotificationCount}
+        testimonialReviewCount={testimonialReviewCount}
         onNavigate={setActiveSection}
       />
 
@@ -480,7 +584,8 @@ export function AdminPage() {
           <div className="admin-breadcrumb">Hope &amp; Bloom <span>/</span> Admin</div>
           <div className="admin-profile">
             <span className="admin-avatar" aria-hidden="true">H</span>
-            <span>Admin preview</span>
+            <span>Administrator</span>
+            <button className="admin-logout-button" type="button" onClick={signOut}>Sign out</button>
           </div>
         </header>
 
@@ -488,8 +593,8 @@ export function AdminPage() {
           {unreadPromoNotificationCount > 0 && activeSection !== 'promo-alerts' && (
             <div className="admin-promo-alert-banner" role="status">
               <span>
-                {unreadPromoNotificationCount} new demo promo {unreadPromoNotificationCount === 1 ? 'selection' : 'selections'}.
-                These are not verified payments.
+                  {unreadPromoNotificationCount} new demo promo {unreadPromoNotificationCount === 1 ? 'selection' : 'selections'}.
+                  These are not verified payments.
               </span>
               <button type="button" onClick={() => setActiveSection('promo-alerts')}>
                 View alerts
@@ -510,12 +615,13 @@ export function AdminPage() {
 
           <div className="admin-preview-notice" role="note">
             <span className="admin-notice-icon" aria-hidden="true">i</span>
-            <p><strong>Local demo only.</strong> Inquiries, appointments, promo selections, and program settings are stored in this browser, without login or encryption. Promo selections do not confirm payment. Use fake test details only; do not enter real family or child information.</p>
+            <p><strong>Connected to the shared database.</strong> Admin data is available across devices. Do not store sensitive medical details here; demo promo selections are not verified payments and do not activate a package.</p>
           </div>
 
           {activeSection === 'dashboard' && (
             <DashboardSection
               inquiries={inquiries}
+              appointmentCount={appointments.length}
               publishedProgramCount={programs.filter((program) => program.active).length}
               inquiryError={inquiryError}
               onDeleteInquiry={removeInquiry}
@@ -601,13 +707,13 @@ export function AdminPage() {
             <section className="admin-panel admin-settings-panel" aria-label="Admin settings">
               <span className="admin-settings-icon" aria-hidden="true">⚙</span>
               <div>
-                <h2>Admin tools are not connected</h2>
-                <p>This preview has no administrator sign-in or secure database. Demo inquiries, appointments, and program settings remain in this browser’s local storage. Do not enter or store real family information here.</p>
+                <h2>Database and access</h2>
+                <p>Admin access is protected by the server-configured password. Keep the password and MongoDB credentials private. For production, deploy behind HTTPS and configure backups and database access restrictions.</p>
               </div>
             </section>
           )}
 
-          <footer className="admin-footer">Hope and Bloom · Admin preview</footer>
+          <footer className="admin-footer">Hope and Bloom · Admin</footer>
         </div>
       </main>
       <AppointmentConflictDialog conflict={appointmentConflict} onClose={() => setAppointmentConflict(null)} />

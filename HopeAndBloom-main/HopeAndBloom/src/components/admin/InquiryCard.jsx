@@ -10,14 +10,14 @@ export function InquiryCard({ inquiry, onDelete, onUpdate }) {
     setComment(inquiry.comment);
   }, [inquiry.comment]);
 
-  const saveComment = () => {
-    if (onUpdate(inquiry.id, { comment })) {
+  const saveComment = async () => {
+    if (await onUpdate(inquiry.id, { comment })) {
       setCommentSaved(true);
     }
   };
 
-  const markDone = () => {
-    onUpdate(inquiry.id, { status: inquiry.status === 'done' ? 'open' : 'done' });
+  const markDone = async () => {
+    await onUpdate(inquiry.id, { status: inquiry.status === 'done' ? 'open' : 'done' });
   };
 
   const startEditing = () => {
@@ -34,9 +34,9 @@ export function InquiryCard({ inquiry, onDelete, onUpdate }) {
     setIsEditing(true);
   };
 
-  const saveEdits = (event) => {
+  const saveEdits = async (event) => {
     event.preventDefault();
-    if (onUpdate(inquiry.id, editForm)) {
+    if (await onUpdate(inquiry.id, editForm)) {
       setIsEditing(false);
     }
   };
@@ -159,7 +159,7 @@ export function InquiryCard({ inquiry, onDelete, onUpdate }) {
           <button className="admin-done-button" type="button" onClick={saveComment}>
             Save comment
           </button>
-          {commentSaved && <span role="status">Saved in this browser</span>}
+          {commentSaved && <span role="status">Saved to the database</span>}
         </div>
       </div>
       </>

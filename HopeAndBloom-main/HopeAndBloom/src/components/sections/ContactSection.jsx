@@ -15,7 +15,7 @@ export function ContactSection() {
             </div>
             <div className="perk-item">
               <div className="perk-check">✓</div>
-              <span>100% confidential and family-centered consultation</span>
+              <span>Private, family-centered consultation</span>
             </div>
             <div className="perk-item">
               <div className="perk-check">✓</div>
@@ -67,8 +67,12 @@ export function ContactSection() {
             </div>
             <div className="form-group">
               <label htmlFor="msg">How Can We Help Your Child?</label>
-              <textarea id="msg" name="msg" placeholder="Share a little about your child's strengths, needs, or what you hope to achieve..." />
+              <textarea id="msg" name="msg" placeholder="Share questions for your consultation. Please do not include private medical information." />
             </div>
+            <label className="contact-data-consent">
+              <input type="checkbox" name="consent" required />
+              <span>I agree that Hope &amp; Bloom may store these details to respond to my consultation request.</span>
+            </label>
             <button className="btn contact-submit-button" type="submit">
               <span>Request a Consultation</span>
               <span className="btn-arrow">→</span>
@@ -84,8 +88,8 @@ export function ContactSection() {
           >
             <span className="contact-success-icon" aria-hidden="true">✓</span>
             <h3 id="form-success-title">Thank you!</h3>
-            <p>Your consultation request has been saved in this browser.</p>
-            <p className="contact-success-note">This is a local demo. No email was sent and the center has not received your request.</p>
+            <p>Your consultation request has been sent to Hope &amp; Bloom.</p>
+            <p className="contact-success-note">The center will follow up using the contact details you provided. No email confirmation is sent by this website.</p>
             <button className="btn" id="submit-another" type="button">
               <span>Submit another request</span>
               <span className="btn-arrow">→</span>

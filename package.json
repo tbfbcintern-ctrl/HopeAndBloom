@@ -6,9 +6,17 @@
   "scripts": {
     "dev": "vite HopeAndBloom-main/HopeAndBloom",
     "build": "vite build HopeAndBloom-main/HopeAndBloom",
-    "preview": "vite preview HopeAndBloom-main/HopeAndBloom"
+    "preview": "vite preview HopeAndBloom-main/HopeAndBloom",
+    "api": "node server/index.js",
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "dependencies": {
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "mongodb": "^6.16.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

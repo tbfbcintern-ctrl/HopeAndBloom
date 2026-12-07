@@ -16,7 +16,7 @@ export function PromoNotificationsSection({ notifications, error, onMarkAllRead 
       <div className="admin-panel-heading">
         <div>
           <h2>Promo selections</h2>
-          <p>Local demo checkout activity, not verified payments.</p>
+          <p>Demo checkout activity, not verified payments.</p>
         </div>
         {unreadCount > 0 && (
           <button className="admin-text-button" type="button" onClick={onMarkAllRead}>
@@ -29,7 +29,7 @@ export function PromoNotificationsSection({ notifications, error, onMarkAllRead 
 
       {notifications.length === 0 ? (
         <p className="admin-promo-alert-empty">
-          No promo selections yet. Demo checkout activity from this browser will appear here.
+          No promo selections yet. Demo checkout activity from the website will appear here.
         </p>
       ) : (
         <ul className="admin-promo-alert-list">

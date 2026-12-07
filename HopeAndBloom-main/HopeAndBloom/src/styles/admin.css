@@ -1,4 +1,66 @@
-/*================= ADMIN PREVIEW =================*/
+/*================= ADMIN =================*/
+
+.admin-login-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1.25rem;
+  background: #f5f8f6;
+}
+
+.admin-login-card {
+  display: grid;
+  width: min(100%, 26rem);
+  gap: 0.9rem;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-login-card h1 {
+  font-size: 1.8rem;
+}
+
+.admin-login-card > p:not(.admin-eyebrow, .admin-inquiry-error) {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.admin-login-card label {
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.admin-login-card input {
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  font: inherit;
+}
+
+.admin-login-card .btn {
+  margin-top: 0.4rem;
+}
+
+.admin-logout-button {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--teal-primary);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-logout-button:hover {
+  background: var(--teal-soft);
+}
 
 .admin-shell {
   min-height: 100vh;
@@ -544,6 +606,11 @@
 
 .admin-testimonial-card.is-hidden {
   background: #faf9f6;
+}
+
+.admin-testimonial-card.is-pending {
+  border-color: #e7c982;
+  background: #fffaf0;
 }
 
 .admin-testimonial-heading {

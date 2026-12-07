@@ -6,7 +6,7 @@ export function WalkInInquirySection({ walkInForm, setWalkInForm, onSubmit }) {
           <h2>Add walk-in inquiry</h2>
           <p>Enter details received directly at the center.</p>
         </div>
-        <span className="admin-readonly-label">LOCAL DEMO</span>
+        <span className="admin-readonly-label">SHARED DATABASE</span>
       </div>
       <form className="admin-walk-in-form" onSubmit={onSubmit}>
         <div className="admin-walk-in-grid">

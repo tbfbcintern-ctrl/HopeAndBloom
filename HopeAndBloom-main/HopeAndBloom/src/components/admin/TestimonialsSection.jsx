@@ -26,12 +26,15 @@ export function TestimonialsSection({
       <div className="admin-panel-heading">
         <div>
           <h2>Parent testimonials</h2>
-          <p>{testimonials.filter((testimonial) => testimonial.active).length} published · {testimonials.length} total</p>
+          <p>
+            {testimonials.filter((testimonial) => testimonial.pending).length} awaiting review ·{' '}
+            {testimonials.filter((testimonial) => testimonial.active).length} published · {testimonials.length} total
+          </p>
         </div>
-        <span className="admin-readonly-label">LOCAL DEMO</span>
+        <span className="admin-readonly-label">SHARED DATABASE</span>
       </div>
       <p className="admin-testimonials-help">
-        Add, edit, publish, or remove testimonials shown on the website. Only publish family quotes you have permission to share. Changes stay in this browser.
+        Review family submissions before publishing. Approve a submission to display it on the website, or remove it. Only publish quotes you have permission to share. Changes are saved to the shared database.
       </p>
       {error && <p className="admin-inquiry-error" role="alert">{error}</p>}
       {notice && <p className="admin-appointment-notice" role="status">{notice}</p>}
@@ -43,13 +46,13 @@ export function TestimonialsSection({
           )}
           {testimonials.map((testimonial) => (
             <article
-              className={`admin-testimonial-card${testimonial.active ? '' : ' is-hidden'}`}
+              className={`admin-testimonial-card${testimonial.pending ? ' is-pending' : testimonial.active ? '' : ' is-hidden'}`}
               key={testimonial.id}
             >
               <div className="admin-testimonial-heading">
                 <div>
                   <span className={`admin-program-state${testimonial.active ? ' is-published' : ''}`}>
-                    {testimonial.active ? 'Published' : 'Hidden'}
+                    {testimonial.pending ? 'Pending review' : testimonial.active ? 'Published' : 'Hidden'}
                   </span>
                   <h3>{testimonial.author}</h3>
                 </div>
@@ -58,11 +61,11 @@ export function TestimonialsSection({
                     Edit
                   </button>
                   <button
-                    className="admin-delete-button"
+                    className={testimonial.pending ? 'admin-done-button' : 'admin-delete-button'}
                     type="button"
                     onClick={() => onToggleTestimonialVisibility(testimonial)}
                   >
-                    {testimonial.active ? 'Hide' : 'Publish'}
+                    {testimonial.pending ? 'Approve & publish' : testimonial.active ? 'Hide' : 'Publish'}
                   </button>
                   <button className="admin-delete-button" type="button" onClick={() => onDeleteTestimonial(testimonial.id)}>
                     Remove
@@ -76,7 +79,7 @@ export function TestimonialsSection({
 
         <form className="admin-panel admin-testimonial-form" onSubmit={onSaveTestimonial}>
           <h3>{editingTestimonialId ? 'Edit testimonial' : 'Add a testimonial'}</h3>
-          <p>Only share a family’s words with their explicit permission.</p>
+          <p>Only publish a family’s words with their explicit permission.</p>
           <div className="form-group">
             <label htmlFor="testimonial-quote">Testimonial</label>
             <textarea

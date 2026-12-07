@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_PROGRAMS, getPrograms, PROGRAMS_UPDATED_EVENT } from '../../data/programs.js';
-import { getTestimonials, TESTIMONIALS_UPDATED_EVENT } from '../../data/testimonials.js';
+import {
+  getTestimonials,
+  submitTestimonial,
+  TESTIMONIALS_UPDATED_EVENT
+} from '../../data/testimonials.js';
 import { SectionHeading } from './SectionHeading.jsx';
 
 const steps = [
@@ -50,21 +54,26 @@ export function ServicesSection() {
   const [programError, setProgramError] = useState('');
 
   useEffect(() => {
-    const refreshPrograms = () => {
+    let active = true;
+    const refreshPrograms = async () => {
       try {
-        setPrograms(getPrograms());
-        setProgramError('');
+        const savedPrograms = await getPrograms();
+        if (active) {
+          setPrograms(savedPrograms);
+          setProgramError('');
+        }
       } catch (error) {
-        setProgramError(error.message);
+        if (active) setProgramError(error.message);
       }
     };
 
     refreshPrograms();
     window.addEventListener(PROGRAMS_UPDATED_EVENT, refreshPrograms);
-    window.addEventListener('storage', refreshPrograms);
+    const refreshInterval = window.setInterval(refreshPrograms, 30000);
     return () => {
+      active = false;
       window.removeEventListener(PROGRAMS_UPDATED_EVENT, refreshPrograms);
-      window.removeEventListener('storage', refreshPrograms);
+      window.clearInterval(refreshInterval);
     };
   }, []);
 
@@ -165,23 +174,31 @@ export function TestimonialsSection() {
   const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
   const [isCarouselHovered, setIsCarouselHovered] = useState(false);
   const [isCarouselFocused, setIsCarouselFocused] = useState(false);
+  const [submissionForm, setSubmissionForm] = useState({ author: '', quote: '', consent: false });
+  const [submissionError, setSubmissionError] = useState('');
+  const [submissionNotice, setSubmissionNotice] = useState('');
 
   useEffect(() => {
-    const refreshTestimonials = () => {
+    let active = true;
+    const refreshTestimonials = async () => {
       try {
-        setTestimonials(getTestimonials());
-        setTestimonialError('');
+        const savedTestimonials = await getTestimonials();
+        if (active) {
+          setTestimonials(savedTestimonials);
+          setTestimonialError('');
+        }
       } catch (error) {
-        setTestimonialError(error.message);
+        if (active) setTestimonialError(error.message);
       }
     };
 
     refreshTestimonials();
     window.addEventListener(TESTIMONIALS_UPDATED_EVENT, refreshTestimonials);
-    window.addEventListener('storage', refreshTestimonials);
+    const refreshInterval = window.setInterval(refreshTestimonials, 30000);
     return () => {
+      active = false;
       window.removeEventListener(TESTIMONIALS_UPDATED_EVENT, refreshTestimonials);
-      window.removeEventListener('storage', refreshTestimonials);
+      window.clearInterval(refreshInterval);
     };
   }, []);
 
@@ -220,77 +237,154 @@ export function TestimonialsSection() {
     );
   };
 
+  const submitFamilyTestimonial = async (event) => {
+    event.preventDefault();
+    try {
+      await submitTestimonial(submissionForm);
+      setSubmissionForm({ author: '', quote: '', consent: false });
+      setSubmissionError('');
+      setSubmissionNotice(
+        'Thank you for sharing your story. It has been sent to Hope & Bloom for review.'
+      );
+    } catch (error) {
+      setSubmissionNotice('');
+      setSubmissionError(error.message);
+    }
+  };
+
   return (
     <section id="testimonials" className="testimonials-section" aria-labelledby="testimonials-title">
       <div className="wrap">
         <SectionHeading badge="FAMILY STORIES" title="Parent Testimonials" id="testimonials-title">
-          Hear from families who have shared their experience with Hope &amp; Bloom.
+          Read family stories and share your own experience with Hope &amp; Bloom.
         </SectionHeading>
         {testimonialError && <p className="service-program-error" role="alert">{testimonialError}</p>}
-        {publishedTestimonials.length > 0 ? (
-          <div
-            className="testimonials-carousel"
-            role="region"
-            aria-roledescription="carousel"
-            aria-label="Parent testimonials"
-            onMouseEnter={() => setIsCarouselHovered(true)}
-            onMouseLeave={() => setIsCarouselHovered(false)}
-            onFocusCapture={() => setIsCarouselFocused(true)}
-            onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) {
-                setIsCarouselFocused(false);
-              }
-            }}
-            onTouchStart={() => setIsCarouselHovered(true)}
-            onTouchEnd={() => setIsCarouselHovered(false)}
-          >
-            <article
-              className="testimonial-card testimonials-carousel-slide"
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${currentTestimonialIndex + 1} of ${publishedTestimonials.length}`}
-              aria-live={isCarouselPaused ? 'polite' : 'off'}
-            >
-              <span className="testimonial-quote-mark" aria-hidden="true">“</span>
-              <blockquote>{publishedTestimonials[currentTestimonialIndex].quote}</blockquote>
-              <p className="testimonial-author">{publishedTestimonials[currentTestimonialIndex].author}</p>
-            </article>
-            {publishedTestimonials.length > 1 && (
-              <div className="testimonials-carousel-controls">
-                <button
-                  className="testimonials-carousel-arrow"
-                  type="button"
-                  aria-label="Previous testimonial"
-                  onClick={() => showTestimonial(currentTestimonialIndex - 1)}
-                >
-                  ‹
-                </button>
-                <div className="testimonials-carousel-dots" aria-label="Choose a testimonial">
-                  {publishedTestimonials.map((testimonial, index) => (
-                    <button
-                      key={testimonial.id}
-                      className={`testimonials-carousel-dot${index === currentTestimonialIndex ? ' is-active' : ''}`}
-                      type="button"
-                      aria-label={`Show testimonial ${index + 1}`}
-                      aria-pressed={index === currentTestimonialIndex}
-                      onClick={() => showTestimonial(index)}
-                    />
-                  ))}
-                </div>
-                <button
-                  className="testimonials-carousel-arrow"
-                  type="button"
-                  aria-label="Next testimonial"
-                  onClick={() => showTestimonial(currentTestimonialIndex + 1)}
-                >
-                  ›
-                </button>
+        <div className="testimonials-layout">
+          <div className="testimonials-stories-panel">
+            <div className="testimonials-panel-heading">
+              <span className="testimonials-panel-icon" aria-hidden="true">“</span>
+              <div>
+                <h3>Stories from our families</h3>
+                <p>Every family’s journey is unique.</p>
               </div>
-            )}
+            </div>
+            {publishedTestimonials.length > 0 ? (
+              <div
+                className="testimonials-carousel"
+                role="region"
+                aria-roledescription="carousel"
+                aria-label="Parent testimonials"
+                onMouseEnter={() => setIsCarouselHovered(true)}
+                onMouseLeave={() => setIsCarouselHovered(false)}
+                onFocusCapture={() => setIsCarouselFocused(true)}
+                onBlurCapture={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setIsCarouselFocused(false);
+                  }
+                }}
+                onTouchStart={() => setIsCarouselHovered(true)}
+                onTouchEnd={() => setIsCarouselHovered(false)}
+              >
+                <article
+                  className="testimonial-card testimonials-carousel-slide"
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${currentTestimonialIndex + 1} of ${publishedTestimonials.length}`}
+                  aria-live={isCarouselPaused ? 'polite' : 'off'}
+                >
+                  <span className="testimonial-quote-mark" aria-hidden="true">“</span>
+                  <blockquote>{publishedTestimonials[currentTestimonialIndex].quote}</blockquote>
+                  <p className="testimonial-author">{publishedTestimonials[currentTestimonialIndex].author}</p>
+                </article>
+                {publishedTestimonials.length > 1 && (
+                  <div className="testimonials-carousel-controls">
+                    <button
+                      className="testimonials-carousel-arrow"
+                      type="button"
+                      aria-label="Previous testimonial"
+                      onClick={() => showTestimonial(currentTestimonialIndex - 1)}
+                    >
+                      ‹
+                    </button>
+                    <div className="testimonials-carousel-dots" aria-label="Choose a testimonial">
+                      {publishedTestimonials.map((testimonial, index) => (
+                        <button
+                          key={testimonial.id}
+                          className={`testimonials-carousel-dot${index === currentTestimonialIndex ? ' is-active' : ''}`}
+                          type="button"
+                          aria-label={`Show testimonial ${index + 1}`}
+                          aria-pressed={index === currentTestimonialIndex}
+                          onClick={() => showTestimonial(index)}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      className="testimonials-carousel-arrow"
+                      type="button"
+                      aria-label="Next testimonial"
+                      onClick={() => showTestimonial(currentTestimonialIndex + 1)}
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : !testimonialError ? (
+              <p className="testimonials-empty">Family stories will appear here after they have been reviewed.</p>
+            ) : null}
           </div>
-        ) : !testimonialError ? (
-          <p className="testimonials-empty">Family stories will appear here as they are shared.</p>
-        ) : null}
+
+          <div className="testimonial-submit-panel">
+            <div className="testimonials-panel-heading">
+              <span className="testimonials-panel-icon testimonial-submit-icon" aria-hidden="true">✎</span>
+              <div>
+                <h3>Share your story</h3>
+                <p>Your words may encourage another family.</p>
+              </div>
+            </div>
+            <form className="testimonial-submission-form" onSubmit={submitFamilyTestimonial}>
+              <label htmlFor="family-testimonial-author">Name to display</label>
+              <input
+                id="family-testimonial-author"
+                type="text"
+                autoComplete="name"
+                maxLength="100"
+                required
+                value={submissionForm.author}
+                onChange={(event) => setSubmissionForm({ ...submissionForm, author: event.target.value })}
+                placeholder="e.g. A Hope & Bloom parent"
+              />
+              <label htmlFor="family-testimonial-quote">Your testimonial</label>
+              <textarea
+                id="family-testimonial-quote"
+                rows="5"
+                maxLength="1000"
+                required
+                value={submissionForm.quote}
+                onChange={(event) => setSubmissionForm({ ...submissionForm, quote: event.target.value })}
+                placeholder="Tell us about your experience..."
+              />
+              <label className="testimonial-consent">
+                <input
+                  type="checkbox"
+                  required
+                  checked={submissionForm.consent}
+                  onChange={(event) => setSubmissionForm({ ...submissionForm, consent: event.target.checked })}
+                />
+                <span>I give permission for this testimonial to be published if approved. I have not included private or medical information.</span>
+              </label>
+              {submissionError && <p className="testimonial-form-message is-error" role="alert">{submissionError}</p>}
+              {submissionNotice && <p className="testimonial-form-message" role="status">{submissionNotice}</p>}
+              <button className="btn testimonial-submit-button" type="submit">
+                <span>Send for review</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <p className="testimonial-preview-note">
+                Your testimonial will be reviewed before it can appear on the website. Please do not include private or medical information.
+              </p>
+            </form>
+          </div>
+        </div>
       </div>
     </section>
   );

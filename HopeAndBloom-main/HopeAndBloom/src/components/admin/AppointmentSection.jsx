@@ -31,7 +31,7 @@ export function AppointmentSection({
         <div className="admin-calendar-heading">
           <div>
             <h2>Appointment calendar</h2>
-            <p>Appointments are stored in this browser only.</p>
+            <p>Appointments are saved to the shared database.</p>
           </div>
           <div className="admin-calendar-month-controls">
             <button type="button" aria-label="Previous month" onClick={() => onMoveMonth(-1)}>‹</button>
@@ -108,7 +108,7 @@ export function AppointmentSection({
                       ))}
                     </section>
     
-                    <section className="admin-panel admin-new-appointment" aria-label="Create a demo appointment">
+                    <section className="admin-panel admin-new-appointment" aria-label="Create an appointment">
                       <h2>Add appointment</h2>
                       <p className="admin-new-appointment-date">
                         {selectedDateValue.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
@@ -137,7 +137,7 @@ export function AppointmentSection({
                           <textarea id="appointment-notes" name="notes" rows="2" maxLength="1000" placeholder="Demo note" />
                         </div>
                         <button className="btn admin-appointment-submit" type="submit">
-                          <span>Add demo appointment</span>
+                          <span>Add appointment</span>
                           <span className="btn-arrow" aria-hidden="true">→</span>
                         </button>
                         {appointmentNotice && <p className="admin-appointment-notice" role="status">{appointmentNotice}</p>}

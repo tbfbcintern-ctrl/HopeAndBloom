@@ -41,10 +41,10 @@ export function PromoCheckoutDialog({ promo, onClose }) {
     }
   };
 
-  const simulateCheckout = (event) => {
+  const simulateCheckout = async (event) => {
     event.preventDefault();
     try {
-      recordDemoPromoNotification(promo, paymentMethod, parentGuardianName);
+      await recordDemoPromoNotification(promo, paymentMethod, parentGuardianName);
       setCheckoutError('');
       setIsComplete(true);
     } catch (error) {
@@ -84,7 +84,7 @@ export function PromoCheckoutDialog({ promo, onClose }) {
 
             {isComplete ? (
               <p className="promo-checkout-status" role="status" aria-live="polite">
-                Demo selection recorded for the admin dashboard in this browser. No payment was sent to PayMongo, no money was charged, and this package was not activated.
+                Demo selection recorded for the admin dashboard. No payment was sent to PayMongo, no money was charged, and this package was not activated.
               </p>
             ) : (
               <form className="promo-checkout-form" onSubmit={simulateCheckout}>
@@ -131,7 +131,7 @@ export function PromoCheckoutDialog({ promo, onClose }) {
                   />
                 </div>
                 <p className="promo-checkout-notice" id="promo-payment-notice" role="note">
-                  Demo checkout only. No payment details are collected or sent, and no real charge will be made. Use a test name; it is saved in this browser for the admin preview.
+                  Demo checkout only. No payment details are collected or sent, and no real charge will be made. This selection and test name are saved for the admin dashboard.
                 </p>
                 <button className="btn promo-checkout-submit" type="submit">
                   Submit demo checkout <span aria-hidden="true">→</span>

@@ -2,6 +2,7 @@ import { InquiryList } from './InquiryList.jsx';
 
 export function DashboardSection({
   inquiries,
+  appointmentCount,
   publishedProgramCount,
   inquiryError,
   onDeleteInquiry,
@@ -13,21 +14,21 @@ export function DashboardSection({
       <section className="admin-stats" aria-label="Website overview">
         <article className="admin-stat-card">
           <span className="admin-stat-icon admin-stat-teal" aria-hidden="true">✉</span>
-          <span className="admin-stat-label">Demo inquiries</span>
+          <span className="admin-stat-label">Inquiries</span>
           <strong>{inquiries.length}</strong>
-          <span className="admin-stat-caption">Stored in this browser only</span>
+          <span className="admin-stat-caption">Saved in the shared database</span>
         </article>
         <article className="admin-stat-card">
           <span className="admin-stat-icon admin-stat-gold" aria-hidden="true">▦</span>
-          <span className="admin-stat-label">Upcoming consultations</span>
-          <strong>0</strong>
-          <span className="admin-stat-caption">Online booking is not connected</span>
+          <span className="admin-stat-label">Appointments</span>
+          <strong>{appointmentCount}</strong>
+          <span className="admin-stat-caption">Saved in the shared database</span>
         </article>
         <article className="admin-stat-card">
           <span className="admin-stat-icon admin-stat-coral" aria-hidden="true">✿</span>
           <span className="admin-stat-label">Website programs</span>
           <strong>{publishedProgramCount}</strong>
-          <span className="admin-stat-caption">Published on the website in this browser</span>
+          <span className="admin-stat-caption">Published on the website</span>
         </article>
       </section>
 
@@ -35,7 +36,7 @@ export function DashboardSection({
         <div className="admin-panel-heading">
           <div>
             <h2 id="admin-recent-title">Recent inquiries</h2>
-            <p>New messages from families</p>
+            <p>Recent family messages</p>
           </div>
           <button className="admin-text-button" type="button" onClick={onViewInquiries}>
             View inquiries <span aria-hidden="true">→</span>
@@ -65,7 +66,7 @@ export function InquiriesSection({
         <div>
           <h2>Consultation inquiries</h2>
           <p>
-            {inquiries.length} demo {inquiries.length === 1 ? 'inquiry' : 'inquiries'} stored in this browser
+            {inquiries.length} {inquiries.length === 1 ? 'inquiry' : 'inquiries'} in the shared database
           </p>
         </div>
         <button className="admin-text-button" type="button" onClick={onAddInquiry}>

@@ -17,9 +17,9 @@ export function ProgramsSection({
           <h2>Program catalog</h2>
           <p>{programs.filter((program) => program.active).length} published · {programs.length} total</p>
         </div>
-        <span className="admin-readonly-label">LOCAL DEMO</span>
+        <span className="admin-readonly-label">SHARED DATABASE</span>
       </div>
-      <p className="admin-programs-help">Add or edit a service, then publish or hide it from the public Programs section. Changes stay in this browser.</p>
+      <p className="admin-programs-help">Add or edit a service, then publish or hide it from the public Programs section. Changes are saved to the shared database.</p>
       {programError && <p className="admin-inquiry-error" role="alert">{programError}</p>}
       {programNotice && <p className="admin-appointment-notice" role="status">{programNotice}</p>}
     
@@ -51,7 +51,7 @@ export function ProgramsSection({
     
         <form className="admin-panel admin-program-form" onSubmit={onSaveProgram}>
           <h3>{editingProgramId ? 'Edit program' : 'Add a program'}</h3>
-          <p>{editingProgramId ? 'Update the details shown to families.' : 'New programs are published on this browser’s website preview.'}</p>
+          <p>{editingProgramId ? 'Update the details shown to families.' : 'New programs are published on the website.'}</p>
           <div className="form-group">
             <label htmlFor="program-title">Program name</label>
             <input

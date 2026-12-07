@@ -197,7 +197,7 @@ export function initializeInteractions() {
   const submitAnotherButton = document.getElementById('submit-another');
 
   if (form) {
-    form.addEventListener('submit', function (e) {
+    form.addEventListener('submit', async function (e) {
       e.preventDefault();
 
       const formData = new FormData(form);
@@ -206,7 +206,7 @@ export function initializeInteractions() {
           throw new Error('The confirmation panel is missing from the page.');
         }
 
-        saveDemoInquiry({
+        await saveDemoInquiry({
           name: String(formData.get('name') || ''),
           email: String(formData.get('email') || ''),
           contactNumber: String(formData.get('contactNumber') || ''),
@@ -214,7 +214,8 @@ export function initializeInteractions() {
           age: String(formData.get('age') || ''),
           relationship: String(formData.get('relationship') || ''),
           address: String(formData.get('address') || ''),
-          message: String(formData.get('msg') || '')
+          message: String(formData.get('msg') || ''),
+          consent: formData.get('consent') === 'on'
         });
 
         form.reset();
@@ -222,9 +223,9 @@ export function initializeInteractions() {
         formSuccess.hidden = false;
         formSuccess.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } catch (error) {
-        console.error('Unable to save the demo inquiry.', error);
+        console.error('Unable to save the inquiry.', error);
         if (formError) {
-          formError.textContent = `Unable to save this demo inquiry: ${error.message}`;
+          formError.textContent = `Unable to save this inquiry: ${error.message}`;
           formError.style.display = 'block';
           formError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
