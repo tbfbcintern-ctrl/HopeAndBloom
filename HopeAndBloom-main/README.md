@@ -20,26 +20,40 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 Put the generated value in `SESSION_SECRET`. Never commit `.env` or share
 database credentials in chat.
 
-Install dependencies, then run the API and Vite in separate PowerShell
-terminals:
+### Start local development
+
+Run these steps from the repository root (the folder containing `package.json`).
+The Express API server connects to MongoDB. Start it first, then start the Vite
+development server in a second PowerShell terminal. Keep both terminals open.
+
+#### 1. Start the Express API server (Terminal 1)
 
 ```powershell
+# Check that Node.js 20 or newer is installed.
+node --version
+
+# Install dependencies (repeat only after dependencies change).
 npm.cmd install
+
+# Start the API server and keep this terminal open.
 npm.cmd run api
 ```
 
-In the second terminal:
+#### 2. Start the Vite website server (Terminal 2)
+
+In a second terminal, from the repository root, run:
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open the Vite URL (usually `http://localhost:5173/`). The API is proxied through
-Vite at `/api`. Visit `/admin` and sign in with `ADMIN_PASSWORD`. The API seeds
-the default programs on first startup. Inquiries, appointments, programs,
-testimonials, and demo promo alerts are stored in MongoDB and shared across
-devices in the `inquiries`, `appointments`, `programs`, `testimonials`, and
-`promo_notifications` collections.
+Open the Vite URL (usually `http://localhost:5173/`). The Express API must
+remain running in Terminal 1; Vite proxies requests to it at `/api`. Visit
+`/admin` and sign in with `ADMIN_PASSWORD`. The API seeds the default programs
+on first startup. Inquiries, appointments, programs, testimonials, and demo
+promo alerts are stored in MongoDB and shared across devices in the `inquiries`,
+`appointments`, `programs`, `testimonials`, and `promo_notifications`
+collections.
 
 Existing data in browsers' local storage is **not imported automatically**.
 
@@ -97,7 +111,3 @@ through `HopeAndBloom-main/HopeAndBloom/src/data/api.js`; the Express API is in
 - Headings use Poppins; body text uses Roboto.
 - An ABA therapy session costs 1,200.
 - The assessment package, including a student handbook and uniform, costs 2,500.
-
-
-
-e5BYFsP9LuaOqVaX
