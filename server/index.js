@@ -4,17 +4,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { MongoClient } from 'mongodb';
+import { registerApiRoutes } from './routes.js';
+import { registerPaymentRoutes } from './paymentRoutes.js';
 import { DEFAULT_PROGRAMS } from '../HopeAndBloom-main/HopeAndBloom/src/data/defaultPrograms.js';
 
 const port = Number(process.env.PORT || 3001);
 const mongoUri = process.env.MONGODB_URI;
 const databaseName = process.env.MONGODB_DB;
+const parentDatabaseName = process.env.MONGODB_PARENT_DB || 'hope_and_bloom_parents';
+const adminDatabaseName = process.env.MONGODB_ADMIN_DB || 'hope_and_bloom_admin';
 const adminPassword = process.env.ADMIN_PASSWORD;
 const sessionSecret = process.env.SESSION_SECRET;
 const sessionCookieName = 'hope_bloom_admin';
+const parentSessionCookieName = 'hope_bloom_parent';
 const sessionDurationSeconds = 8 * 60 * 60;
-const paymentMethods = new Set(['gcash', 'maya', 'card', 'bdo', 'rcbc', 'landbank', 'cash']);
 const loginAttempts = new Map();
+const parentLoginAttempts = new Map();
 const publicSubmissionAttempts = new Map();
 const app = express();
 let mongoClient;
@@ -28,6 +33,10 @@ function requireConfiguration() {
   const isPlaceholder = (value) => /replace-with|<[^>]+>/i.test(value || '');
   if (!mongoUri || isPlaceholder(mongoUri)) missing.push('MONGODB_URI');
   if (!databaseName) missing.push('MONGODB_DB');
+  if ([databaseName, parentDatabaseName, adminDatabaseName].filter(Boolean).length === 3
+    && new Set([databaseName, parentDatabaseName, adminDatabaseName]).size !== 3) {
+    missing.push('MONGODB_DB, MONGODB_PARENT_DB, and MONGODB_ADMIN_DB must be different databases');
+  }
   if (!adminPassword || adminPassword.length < 16 || isPlaceholder(adminPassword)) {
     missing.push('ADMIN_PASSWORD (a unique value of at least 16 characters)');
   }
@@ -41,17 +50,6 @@ function requireConfiguration() {
   if (missing.length) {
     throw new Error(`Missing or invalid server configuration: ${missing.join(', ')}.`);
   }
-}
-
-function normalizeText(value, field, maxLength, { required = false } = {}) {
-  if (typeof value !== 'string') {
-    throw Object.assign(new Error(`${field} must be text.`), { status: 400 });
-  }
-  const text = value.trim();
-  if ((required && !text) || text.length > maxLength) {
-    throw Object.assign(new Error(`${field} must be ${required ? 'provided and ' : ''}no more than ${maxLength} characters.`), { status: 400 });
-  }
-  return text;
 }
 
 function serialize(document) {
@@ -102,11 +100,73 @@ function hasValidSession(req) {
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
+function getParentSessionId(req) {
+  let cookies;
+  try {
+    cookies = Object.fromEntries(
+      (req.headers.cookie || '')
+        .split(';')
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => {
+          const separator = part.indexOf('=');
+          return separator === -1
+            ? [part, '']
+            : [part.slice(0, separator), decodeURIComponent(part.slice(separator + 1))];
+        })
+    );
+  } catch {
+    return null;
+  }
+  const token = cookies[parentSessionCookieName];
+  if (!token) return null;
+  const [parentId, expiry, signature, extra] = token.split('.');
+  if (!parentId || !expiry || !signature || extra || !/^\d+$/.test(expiry) || Number(expiry) <= Date.now()) {
+    return null;
+  }
+  const payload = `${parentId}.${expiry}`;
+  const expected = crypto.createHmac('sha256', sessionSecret).update(payload).digest();
+  const actual = Buffer.from(signature, 'hex');
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+  return parentId;
+}
+
+function createParentSessionToken(parentId, expiresAt) {
+  const payload = `${parentId}.${expiresAt}`;
+  const signature = crypto.createHmac('sha256', sessionSecret).update(payload).digest('hex');
+  return `${payload}.${signature}`;
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(password, salt, 64);
+  return `${salt.toString('hex')}:${hash.toString('hex')}`;
+}
+
+function verifyPassword(password, passwordHash) {
+  const [saltHex, hashHex] = passwordHash.split(':');
+  const salt = Buffer.from(saltHex, 'hex');
+  const expected = Buffer.from(hashHex, 'hex');
+  const actual = crypto.scryptSync(password, salt, expected.length);
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
 function requireAdmin(req, res, next) {
   if (!hasValidSession(req)) {
     return res.status(401).json({ error: 'Please sign in to access admin data.' });
   }
   next();
+}
+
+function createParentRateLimit(attempts) {
+  return (req, res, next) => {
+    const now = Date.now();
+    const attempt = attempts.get(req.ip);
+    if (attempt && attempt.resetAt > now && attempt.count >= 5) {
+      return res.status(429).json({ error: 'Too many sign-in attempts. Try again in 15 minutes.' });
+    }
+    next();
+  };
 }
 
 function rejectCrossOriginWrites(req, res, next) {
@@ -169,163 +229,63 @@ function safeEqualText(actual, expected) {
     && crypto.timingSafeEqual(actualBytes, expectedBytes);
 }
 
-function getStringList(value, field, maxLength = 500) {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string' && item.length <= maxLength)) {
-    throw Object.assign(new Error(`${field} must be a list of text values.`), { status: 400 });
-  }
-  return value;
-}
-
-function validateProgram(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw Object.assign(new Error('Each program must be an object.'), { status: 400 });
-  }
-  if (typeof value.active !== 'boolean') {
-    throw Object.assign(new Error('Program visibility must be set.'), { status: 400 });
-  }
-  const program = {
-    id: normalizeText(value.id, 'Program ID', 100, { required: true }),
-    title: normalizeText(value.title, 'Program title', 100, { required: true }),
-    age: normalizeText(value.age, 'Program audience', 80, { required: true }),
-    description: normalizeText(value.description, 'Program description', 1200, { required: true }),
-    active: value.active
-  };
-  const objectives = getStringList(value.objectives, 'Program objectives', 500);
-  if (objectives !== undefined) program.objectives = objectives;
-  if (value.implementation !== undefined) {
-    program.implementation = normalizeText(value.implementation, 'Program implementation', 5000);
-  }
-  if (value.assessmentFocus !== undefined) {
-    program.assessmentFocus = normalizeText(value.assessmentFocus, 'Program assessment focus', 5000);
-  }
-  if (value.modules !== undefined) {
-    if (!Array.isArray(value.modules) || !value.modules.every((module) => (
-      module && typeof module.name === 'string' && typeof module.activities === 'string'
-    ))) {
-      throw Object.assign(new Error('Program modules must include a name and activities.'), { status: 400 });
-    }
-    program.modules = value.modules.map((module) => ({
-      name: normalizeText(module.name, 'Module name', 200, { required: true }),
-      activities: normalizeText(module.activities, 'Module activities', 5000, { required: true })
-    }));
-  }
-  return program;
-}
-
-function validateInquiry(body, source) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw Object.assign(new Error('Inquiry details are required.'), { status: 400 });
-  }
-  return {
-    id: crypto.randomUUID(),
-    name: normalizeText(body.name, 'Name', 100, { required: true }),
-    email: normalizeText(body.email || '', 'Email', 254),
-    contactNumber: normalizeText(body.contactNumber || '', 'Contact number', 40, { required: true }),
-    childName: normalizeText(body.childName || '', 'Child name', 100),
-    age: normalizeText(body.age || '', 'Child age', 50, { required: true }),
-    relationship: normalizeText(body.relationship || '', 'Relationship', 60),
-    address: normalizeText(body.address || '', 'Address', 300),
-    message: normalizeText(body.message || '', 'Message', 3000),
-    source,
-    comment: '',
-    status: 'open',
-    createdAt: new Date().toISOString()
-  };
-}
-
-function validateAppointment(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw Object.assign(new Error('Appointment details are required.'), { status: 400 });
-  }
-  const appointment = {
-    id: crypto.randomUUID(),
-    name: normalizeText(body.name, 'Client name', 100, { required: true }),
-    date: normalizeText(body.date, 'Appointment date', 10, { required: true }),
-    time: normalizeText(body.time, 'Appointment time', 5, { required: true }),
-    type: normalizeText(body.type, 'Appointment type', 100, { required: true }),
-    notes: normalizeText(body.notes || '', 'Appointment notes', 1000),
-    createdAt: new Date().toISOString()
-  };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(appointment.date)) {
-    throw Object.assign(new Error('Please provide a valid appointment date.'), { status: 400 });
-  }
-  const [year, month, day] = appointment.date.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw Object.assign(new Error('Please provide a valid appointment date.'), { status: 400 });
-  }
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(appointment.time)) {
-    throw Object.assign(new Error('Please provide a valid appointment time.'), { status: 400 });
-  }
-  const todayInManila = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Manila',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(new Date());
-  if (appointment.date < todayInManila) {
-    throw Object.assign(new Error('Appointments cannot be booked for a date that has already passed.'), {
-      status: 400,
-      code: 'APPOINTMENT_PAST_DATE'
-    });
-  }
-  return appointment;
-}
-
-function validateTestimonial(body, { pending = false } = {}) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw Object.assign(new Error('Testimonial details are required.'), { status: 400 });
-  }
-  return {
-    id: crypto.randomUUID(),
-    quote: normalizeText(body.quote, 'Testimonial', 1000, { required: true }),
-    author: normalizeText(body.author, 'Display name', 100, { required: true }),
-    active: !pending,
-    pending,
-    createdAt: new Date().toISOString()
-  };
-}
-
-function validatePromoNotification(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw Object.assign(new Error('Promo selection details are required.'), { status: 400 });
-  }
-  const parentGuardianName = normalizeText(body.parentGuardianName, 'Parent/guardian name', 100, { required: true });
-  if (!body.promo || typeof body.promo.name !== 'string'
-    || typeof body.promo.sessions !== 'string' || typeof body.promo.price !== 'string'
-    || !paymentMethods.has(body.paymentMethod)) {
-    throw Object.assign(new Error('Select a valid demo package and payment method.'), { status: 400 });
-  }
-  return {
-    id: crypto.randomUUID(),
-    promoName: normalizeText(body.promo.name, 'Package name', 100, { required: true }),
-    sessions: normalizeText(body.promo.sessions, 'Sessions', 100, { required: true }),
-    price: normalizeText(body.promo.price, 'Price', 50, { required: true }),
-    parentGuardianName,
-    paymentMethod: body.paymentMethod,
-    createdAt: new Date().toISOString(),
-    isRead: false
-  };
-}
-
 async function start() {
   requireConfiguration();
   mongoClient = new MongoClient(mongoUri);
   await mongoClient.connect();
   const db = mongoClient.db(databaseName);
+  const parentDb = mongoClient.db(parentDatabaseName);
+  const adminDb = mongoClient.db(adminDatabaseName);
   const inquiries = db.collection('inquiries');
   const appointments = db.collection('appointments');
   const programs = db.collection('programs');
   const testimonials = db.collection('testimonials');
   const promoNotifications = db.collection('promo_notifications');
+  const promoPayments = db.collection('promo_payments');
+  const parents = parentDb.collection('parent_accounts');
+  const promoSubscriptions = parentDb.collection('promo_subscriptions');
+  const adminAccounts = adminDb.collection('admin_accounts');
+  const children = db.collection('children');
+  const parentUpdates = db.collection('parent_updates');
+  const parentMigrations = parentDb.collection('schema_migrations');
 
   await Promise.all([
     inquiries.createIndex({ createdAt: -1 }),
     appointments.createIndex({ date: 1, time: 1 }, { unique: true }),
     testimonials.createIndex({ active: 1, pending: 1, createdAt: -1 }),
-    promoNotifications.createIndex({ isRead: 1, createdAt: -1 })
+    promoNotifications.createIndex({ isRead: 1, createdAt: -1 }),
+    promoPayments.createIndex({ referenceNumber: 1 }, { unique: true }),
+    parents.createIndex({ email: 1 }, { unique: true }),
+    promoSubscriptions.createIndex({ childId: 1, createdAt: -1 }),
+    adminAccounts.createIndex({ id: 1 }, { unique: true }),
+    children.createIndex({ parentId: 1 }),
+    parentUpdates.createIndex({ childId: 1, date: -1 }),
+    appointments.createIndex({ childId: 1, date: 1 })
   ]);
+  const parentMigrationId = 'copy-parent-accounts-from-main-v1';
+  if (!await parentMigrations.findOne({ _id: parentMigrationId })) {
+    const legacyParents = await db.collection('parent_accounts').find().toArray();
+    if (legacyParents.length) {
+      await parents.bulkWrite(legacyParents.map((parent) => ({
+        updateOne: {
+          filter: { id: parent.id },
+          update: { $setOnInsert: parent },
+          upsert: true
+        }
+      })));
+    }
+    await parentMigrations.insertOne({ _id: parentMigrationId, completedAt: new Date().toISOString() });
+  }
+  const adminPasswordHash = hashPassword(adminPassword);
+  const adminUpdatedAt = new Date().toISOString();
+  await adminAccounts.updateOne(
+    { id: 'primary' },
+    {
+      $set: { passwordHash: adminPasswordHash, updatedAt: adminUpdatedAt },
+      $setOnInsert: { id: 'primary', createdAt: adminUpdatedAt }
+    },
+    { upsert: true }
+  );
   await programs.bulkWrite(DEFAULT_PROGRAMS.map((program) => ({
     updateOne: {
       filter: { id: program.id },
@@ -345,301 +305,43 @@ async function start() {
   app.use(express.json({ limit: '32kb' }));
   app.use('/api', rejectCrossOriginWrites);
 
-  app.get('/api/auth/session', (req, res) => {
-    res.json({ authenticated: hasValidSession(req) });
+  registerPaymentRoutes(app, {
+    promoPayments,
+    promoNotifications,
+    publicSubmissionRateLimit,
+    requireAdmin,
+    crypto
   });
 
-  app.post('/api/auth/login', loginRateLimit, (req, res) => {
-    const attempt = loginAttempts.get(req.ip);
-    if (!req.body || typeof req.body.password !== 'string' || !safeEqualText(req.body.password, adminPassword)) {
-      const current = attempt && attempt.resetAt > Date.now()
-        ? attempt
-        : { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
-      current.count += 1;
-      loginAttempts.set(req.ip, current);
-      return res.status(401).json({ error: 'Incorrect admin password.' });
-    }
-    loginAttempts.delete(req.ip);
-    const expiresAt = Date.now() + sessionDurationSeconds * 1000;
-    res.cookie(sessionCookieName, createSessionToken(expiresAt), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/',
-      maxAge: sessionDurationSeconds * 1000
-    });
-    res.json({ authenticated: true });
-  });
-
-  app.post('/api/auth/logout', (req, res) => {
-    res.clearCookie(sessionCookieName, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/'
-    });
-    res.status(204).end();
-  });
-
-  app.post('/api/inquiries', publicSubmissionRateLimit, async (req, res, next) => {
-    try {
-      if (req.body?.consent !== true) {
-        throw Object.assign(new Error('Please consent to storing your details so Hope & Bloom can respond.'), { status: 400 });
-      }
-      const inquiry = validateInquiry(req.body, 'website');
-      await inquiries.insertOne(inquiry);
-      res.status(201).json(serialize(inquiry));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get('/api/admin/inquiries', requireAdmin, async (req, res, next) => {
-    try {
-      const values = await inquiries.find().sort({ createdAt: -1 }).toArray();
-      res.json(values.map(serialize));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.post('/api/admin/inquiries', requireAdmin, async (req, res, next) => {
-    try {
-      const inquiry = validateInquiry(req.body, 'walk-in');
-      await inquiries.insertOne(inquiry);
-      res.status(201).json(serialize(inquiry));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.patch('/api/admin/inquiries/:id', requireAdmin, async (req, res, next) => {
-    try {
-      const body = req.body;
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        throw Object.assign(new Error('Inquiry update must be an object.'), { status: 400 });
-      }
-      const updates = {};
-      const editable = {
-        name: ['Name', 100, true],
-        email: ['Email', 254, false],
-        contactNumber: ['Contact number', 40, true],
-        childName: ['Child name', 100, false],
-        age: ['Child age', 50, true],
-        relationship: ['Relationship', 60, false],
-        address: ['Address', 300, false],
-        message: ['Message', 3000, false],
-        comment: ['Internal comment', 1000, false]
-      };
-      for (const [field, [label, limit, required]] of Object.entries(editable)) {
-        if (body[field] !== undefined) {
-          updates[field] = normalizeText(body[field], label, limit, { required });
-        }
-      }
-      if (body.status !== undefined) {
-        if (body.status !== 'open' && body.status !== 'done') {
-          throw Object.assign(new Error('Inquiry status must be open or done.'), { status: 400 });
-        }
-        updates.status = body.status;
-      }
-      if (Object.keys(updates).length === 0) {
-        throw Object.assign(new Error('No valid inquiry changes were provided.'), { status: 400 });
-      }
-      const result = await inquiries.updateOne({ id: req.params.id }, { $set: updates });
-      if (!result.matchedCount) return res.status(404).json({ error: 'This inquiry no longer exists.' });
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.delete('/api/admin/inquiries/:id', requireAdmin, async (req, res, next) => {
-    try {
-      const result = await inquiries.deleteOne({ id: req.params.id });
-      if (!result.deletedCount) return res.status(404).json({ error: 'This inquiry no longer exists.' });
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get('/api/admin/appointments', requireAdmin, async (req, res, next) => {
-    try {
-      const values = await appointments.find().sort({ date: 1, time: 1 }).toArray();
-      res.json(values.map(serialize));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.post('/api/admin/appointments', requireAdmin, async (req, res, next) => {
-    try {
-      const appointment = validateAppointment(req.body);
-      await appointments.insertOne(appointment);
-      res.status(201).json(serialize(appointment));
-    } catch (error) {
-      if (error.code === 11000) {
-        const existing = await appointments.findOne({ date: req.body.date, time: req.body.time });
-        return res.status(409).json({
-          error: `This schedule is full. ${existing?.name || 'Another client'} already has an appointment on ${req.body.date} at ${req.body.time}.`,
-          code: 'APPOINTMENT_CONFLICT',
-          appointment: existing ? serialize(existing) : null
-        });
-      }
-      next(error);
-    }
-  });
-
-  app.delete('/api/admin/appointments/:id', requireAdmin, async (req, res, next) => {
-    try {
-      const result = await appointments.deleteOne({ id: req.params.id });
-      if (!result.deletedCount) return res.status(404).json({ error: 'This appointment no longer exists.' });
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get('/api/programs', async (req, res, next) => {
-    try {
-      const values = await programs.find({ active: true }).sort({ title: 1 }).toArray();
-      res.json(values.map(serialize));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get('/api/admin/programs', requireAdmin, async (req, res, next) => {
-    try {
-      const values = await programs.find().sort({ title: 1 }).toArray();
-      res.json(values.map(serialize));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.put('/api/admin/programs', requireAdmin, async (req, res, next) => {
-    try {
-      if (!Array.isArray(req.body) || req.body.length === 0 || req.body.length > 200) {
-        throw Object.assign(new Error('Programs must be a non-empty list of at most 200 items.'), { status: 400 });
-      }
-      const values = req.body.map(validateProgram);
-      const ids = values.map((value) => value.id);
-      if (new Set(ids).size !== ids.length) {
-        throw Object.assign(new Error('Each program must have a unique ID.'), { status: 400 });
-      }
-      await programs.bulkWrite(values.map((value) => ({
-        updateOne: { filter: { id: value.id }, update: { $set: value }, upsert: true }
-      })));
-      res.json(values);
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get('/api/testimonials', async (req, res, next) => {
-    try {
-      const values = await testimonials.find({ active: true, pending: { $ne: true } })
-        .sort({ createdAt: -1 }).toArray();
-      res.json(values.map(serialize));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get('/api/admin/testimonials', requireAdmin, async (req, res, next) => {
-    try {
-      const values = await testimonials.find().sort({ createdAt: -1 }).toArray();
-      res.json(values.map(serialize));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.post('/api/testimonials', publicSubmissionRateLimit, async (req, res, next) => {
-    try {
-      if (req.body?.consent !== true) {
-        throw Object.assign(new Error('Permission to publish this testimonial is required.'), { status: 400 });
-      }
-      const testimonial = validateTestimonial(req.body, { pending: true });
-      await testimonials.insertOne(testimonial);
-      res.status(201).json(serialize(testimonial));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.post('/api/admin/testimonials', requireAdmin, async (req, res, next) => {
-    try {
-      const testimonial = validateTestimonial(req.body);
-      await testimonials.insertOne(testimonial);
-      res.status(201).json(serialize(testimonial));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.patch('/api/admin/testimonials/:id', requireAdmin, async (req, res, next) => {
-    try {
-      const updates = {};
-      if (req.body.quote !== undefined) updates.quote = normalizeText(req.body.quote, 'Testimonial', 1000, { required: true });
-      if (req.body.author !== undefined) updates.author = normalizeText(req.body.author, 'Display name', 100, { required: true });
-      if (req.body.active !== undefined) {
-        if (typeof req.body.active !== 'boolean') throw Object.assign(new Error('Visibility must be true or false.'), { status: 400 });
-        updates.active = req.body.active;
-      }
-      if (req.body.pending !== undefined) {
-        if (typeof req.body.pending !== 'boolean') throw Object.assign(new Error('Review status must be true or false.'), { status: 400 });
-        updates.pending = req.body.pending;
-      }
-      if (updates.active) updates.pending = false;
-      if (Object.keys(updates).length === 0) {
-        throw Object.assign(new Error('No valid testimonial changes were provided.'), { status: 400 });
-      }
-      const result = await testimonials.updateOne({ id: req.params.id }, { $set: updates });
-      if (!result.matchedCount) return res.status(404).json({ error: 'This testimonial no longer exists.' });
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.delete('/api/admin/testimonials/:id', requireAdmin, async (req, res, next) => {
-    try {
-      const result = await testimonials.deleteOne({ id: req.params.id });
-      if (!result.deletedCount) return res.status(404).json({ error: 'This testimonial no longer exists.' });
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get('/api/admin/promo-notifications', requireAdmin, async (req, res, next) => {
-    try {
-      const values = await promoNotifications.find().sort({ createdAt: -1 }).toArray();
-      res.json(values.map(serialize));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.post('/api/promo-notifications', publicSubmissionRateLimit, async (req, res, next) => {
-    try {
-      const notification = validatePromoNotification(req.body);
-      await promoNotifications.insertOne(notification);
-      res.status(201).json(serialize(notification));
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.post('/api/admin/promo-notifications/read', requireAdmin, async (req, res, next) => {
-    try {
-      await promoNotifications.updateMany({ isRead: false }, { $set: { isRead: true } });
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
+  registerApiRoutes(app, {
+    adminAccounts,
+    parents,
+    children,
+    promoSubscriptions,
+    parentUpdates,
+    appointments,
+    inquiries,
+    programs,
+    testimonials,
+    promoNotifications,
+    sessionDurationSeconds,
+    sessionCookieName,
+    parentSessionCookieName,
+    loginAttempts,
+    parentLoginAttempts,
+    createSessionToken,
+    hasValidSession,
+    getParentSessionId,
+    createParentSessionToken,
+    hashPassword,
+    verifyPassword,
+    requireAdmin,
+    createParentRateLimit,
+    loginRateLimit,
+    publicSubmissionRateLimit,
+    safeEqualText,
+    serialize,
+    crypto
   });
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'API route not found.' }));

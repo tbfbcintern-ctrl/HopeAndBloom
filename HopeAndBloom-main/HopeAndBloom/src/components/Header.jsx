@@ -1,28 +1,84 @@
+import { useRef, useState } from 'react';
 import logo from '../../../images/hope-and-bloom-full-logo.png';
 import playroom from '../../../images/center-playroom.png';
 import entrance from '../../../images/center-entrance.png';
 import reception from '../../../images/center-reception.png';
 
 export function Header() {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+
   return (
     <header className="top">
       <div className="wrap nav-container">
         <a className="brand" href="#top" aria-label="Hope and Bloom Home">
           <img className="brand-logo" src={logo} alt="" />
         </a>
-        <nav className="main-nav" aria-label="Main Navigation">
-          <a className="nav-link" href="#approach">Our Approach</a>
-          <a className="nav-link" href="#mission-vision">Mission &amp; Vision</a>
-          <a className="nav-link" href="#promo">Promo</a>
-          <a className="nav-link" href="#services">Programs</a>
-          <a className="nav-link" href="#roadmap">How It Works</a>
-          <a className="nav-link" href="#testimonials">Testimonials</a>
-          <a className="nav-link" href="#faq">Questions</a>
-          <a className="nav-link" href="#contact">Contact</a>
-        </nav>
         <div className="nav-actions">
-          <a className="btn" href="#contact">
-            <span>Book consultation</span>
+          <nav
+            className={`main-nav site-menu${isMenuOpen ? ' is-open' : ''}`}
+            aria-label="Main Navigation"
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') setIsMenuOpen(true);
+            }}
+            onPointerLeave={(event) => {
+              if (
+                event.pointerType === 'mouse'
+                && !event.currentTarget.contains(document.activeElement)
+              ) {
+                setIsMenuOpen(false);
+              }
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setIsMenuOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setIsMenuOpen(false);
+                menuButtonRef.current?.focus();
+              }
+            }}
+          >
+            <button
+              ref={menuButtonRef}
+              className="nav-menu-trigger"
+              type="button"
+              aria-label="Navigation menu"
+              aria-expanded={isMenuOpen}
+              aria-controls="main-nav-links"
+              onClick={() => setIsMenuOpen(true)}
+            >
+              <span className="nav-menu-icon" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            </button>
+            <div
+              className="main-nav-panel"
+              id="main-nav-links"
+              aria-hidden={!isMenuOpen}
+            >
+              <a className="nav-link" href="#approach" onClick={() => setIsMenuOpen(false)}>Our Approach</a>
+              <a className="nav-link" href="#mission-vision" onClick={() => setIsMenuOpen(false)}>Mission &amp; Vision</a>
+              <a className="nav-link" href="#promo" onClick={() => setIsMenuOpen(false)}>Promo</a>
+              <a className="nav-link" href="#services" onClick={() => setIsMenuOpen(false)}>Programs</a>
+              <a className="nav-link" href="#roadmap" onClick={() => setIsMenuOpen(false)}>How It Works</a>
+              <a className="nav-link" href="#testimonials" onClick={() => setIsMenuOpen(false)}>Testimonials</a>
+              <a className="nav-link" href="#faq" onClick={() => setIsMenuOpen(false)}>Questions</a>
+              <a className="nav-link" href="#contact" onClick={() => setIsMenuOpen(false)}>Contact</a>
+              <a
+                className="nav-link nav-menu-parent parent-portal-nav-link"
+                href="/parent"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Parent sign in
+              </a>
+            </div>
+          </nav>
+          <a className="btn" href="#contact" aria-label="Book consultation">
+            <span className="nav-cta-label">Book consultation</span>
+            <span className="nav-cta-short">Book</span>
             <span className="btn-arrow">↗</span>
           </a>
         </div>

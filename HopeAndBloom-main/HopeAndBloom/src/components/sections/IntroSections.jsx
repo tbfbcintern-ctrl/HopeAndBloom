@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SectionHeading } from './SectionHeading.jsx';
 import { PromoCheckoutDialog } from './PromoCheckoutDialog.jsx';
+import { PROMO_PACKAGES } from '../../data/promoPackages.js';
 
 export function GlanceBanner() {
   const highlights = [
@@ -154,30 +155,6 @@ export function ApproachSection() {
 
 export function PromoSection() {
   const [selectedPromo, setSelectedPromo] = useState(null);
-  const promos = [
-    {
-      name: 'Promo A',
-      sessions: '10 Sessions',
-      count: '10 therapy sessions',
-      bonus: '+ 1 free session',
-      price: '₱12,000'
-    },
-    {
-      name: 'Promo B',
-      sessions: '15 Sessions',
-      count: '15 therapy sessions',
-      bonus: '+ 2 free sessions',
-      price: '₱18,000'
-    },
-    {
-      name: 'Promo C',
-      sessions: '20 Sessions',
-      count: '20 therapy sessions',
-      inclusions: ['2 free sessions', 'Free assessment', 'Uniform and handbook'],
-      price: '₱24,000',
-      featured: true
-    }
-  ];
 
   return (
     <section id="promo" className="promo-section" aria-labelledby="promo-title">
@@ -186,8 +163,8 @@ export function PromoSection() {
           Choose a session package with extra support and savings for your family.
         </SectionHeading>
         <div className="promo-grid">
-          {promos.map((promo) => (
-            <article className={`promo-card${promo.featured ? ' promo-card-featured' : ''}`} key={promo.name}>
+          {PROMO_PACKAGES.map((promo) => (
+            <article className={`promo-card${promo.featured ? ' promo-card-featured' : ''}`} key={promo.id}>
               <div className="promo-card-top">
                 <span className="promo-label">{promo.name}</span>
                 <h3>{promo.sessions}</h3>
@@ -206,7 +183,7 @@ export function PromoSection() {
                   type="button"
                   onClick={() => setSelectedPromo(promo)}
                 >
-                  View demo checkout <span aria-hidden="true">→</span>
+                  Request payment link <span aria-hidden="true">→</span>
                 </button>
               </div>
             </article>
@@ -214,7 +191,7 @@ export function PromoSection() {
         </div>
         <p className="promo-note"><strong>Non-promo availment:</strong> Minimum of 6 sessions required for all new and existing clients.</p>
         <p className="promo-payment-note">
-          Checkout is a demo only. PayMongo is not connected and no payment will be processed.
+          Request a one-time PayMongo Payment Link from the center. Staff will verify payment in the PayMongo Dashboard.
         </p>
       </div>
       <PromoCheckoutDialog

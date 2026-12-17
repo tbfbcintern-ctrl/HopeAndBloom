@@ -5,6 +5,7 @@ const navigation = [
   { id: 'inquiries', label: 'Inquiries', icon: '✉' },
   { id: 'add-inquiry', label: 'Add Inquiry', icon: '+' },
   { id: 'appointments', label: 'Appointments', icon: '▦' },
+  { id: 'parent-portal', label: 'Parent portal', icon: '♧' },
   { id: 'promo-alerts', label: 'Promo alerts', icon: '!' },
   { id: 'programs', label: 'Programs', icon: '✿' },
   { id: 'testimonials', label: 'Testimonials', icon: '“' },

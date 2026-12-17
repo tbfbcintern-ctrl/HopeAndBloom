@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite HopeAndBloom-main/HopeAndBloom",
     "build": "vite build HopeAndBloom-main/HopeAndBloom",
+    "test": "node --test",
     "preview": "vite preview HopeAndBloom-main/HopeAndBloom",
     "api": "node server/index.js",
     "start": "node server/index.js"

@@ -1,22 +1,29 @@
-const paymentMethodLabels = {
-  gcash: 'GCash (demo)',
-  maya: 'Maya (demo)',
-  card: 'Card (demo)',
-  bdo: 'BDO (demo)',
-  rcbc: 'RCBC (demo)',
-  landbank: 'LANDBANK (demo)',
-  cash: 'Cash (demo)'
+const paymentStatusLabels = {
+  link_requested: 'PAYMENT LINK REQUESTED',
+  creating: 'CHECKOUT STARTING',
+  pending: 'PAYMENT PENDING',
+  failed: 'FAILED · NOT PAID',
+  review_required: 'REVIEW REQUIRED'
 };
 
-export function PromoNotificationsSection({ notifications, error, onMarkAllRead }) {
+export function PromoNotificationsSection({ notifications, error, onMarkAllRead, onConfirmPayment }) {
   const unreadCount = notifications.filter((notification) => !notification.isRead).length;
+  const getStatus = (notification) => {
+    if (!notification.paymentStatus) return 'LEGACY · DEMO';
+    if (notification.paymentStatus === 'paid') {
+      return notification.confirmationMethod === 'manual_dashboard'
+        ? 'PAID · DASHBOARD VERIFIED'
+        : 'PAID · VERIFIED';
+    }
+    return paymentStatusLabels[notification.paymentStatus] || 'PAYMENT STATUS UNKNOWN';
+  };
 
   return (
     <section className="admin-panel" aria-label="Promo alerts">
       <div className="admin-panel-heading">
         <div>
-          <h2>Promo selections</h2>
-          <p>Demo checkout activity, not verified payments.</p>
+          <h2>Payment link requests</h2>
+          <p>Create and send a one-time link from PayMongo for each request. Confirm payment here only after verifying it in the PayMongo Dashboard.</p>
         </div>
         {unreadCount > 0 && (
           <button className="admin-text-button" type="button" onClick={onMarkAllRead}>
@@ -29,7 +36,7 @@ export function PromoNotificationsSection({ notifications, error, onMarkAllRead 
 
       {notifications.length === 0 ? (
         <p className="admin-promo-alert-empty">
-          No promo selections yet. Demo checkout activity from the website will appear here.
+          No payment link requests yet.
         </p>
       ) : (
         <ul className="admin-promo-alert-list">
@@ -43,13 +50,38 @@ export function PromoNotificationsSection({ notifications, error, onMarkAllRead 
                 </div>
                 <p>
                   {notification.promoName} · {notification.sessions} · {notification.price}
-                  {' · '}{paymentMethodLabels[notification.paymentMethod]}
+                  {' · '}{notification.paymentMethod === 'paymongo_payment_link'
+                    ? 'PayMongo Payment Link'
+                    : notification.paymentStatus
+                      ? 'Legacy PayMongo checkout'
+                      : `${notification.paymentMethod || 'Unknown'} (demo)`}
                 </p>
+                {notification.contactInfo && (
+                  <p className="admin-promo-alert-reference">
+                    Send the link to: {notification.contactInfo}
+                  </p>
+                )}
+                {notification.paymentReference && (
+                  <p className="admin-promo-alert-reference">
+                    Request reference: {notification.paymentReference}
+                  </p>
+                )}
                 <time dateTime={notification.createdAt}>
                   {new Date(notification.createdAt).toLocaleString()}
                 </time>
+                {['link_requested', 'pending', 'review_required'].includes(notification.paymentStatus) && (
+                  <button
+                    className="admin-text-button admin-promo-alert-confirm"
+                    type="button"
+                    onClick={() => onConfirmPayment(notification.paymentReference)}
+                  >
+                    Confirm paid in PayMongo
+                  </button>
+                )}
               </div>
-              <span className="admin-promo-alert-demo">DEMO · NOT PAID</span>
+              <span className={`admin-promo-alert-status${notification.paymentStatus === 'paid' ? ' is-paid' : ''}${!notification.paymentStatus ? ' is-legacy' : ''}`}>
+                {getStatus(notification)}
+              </span>
             </li>
           ))}
         </ul>

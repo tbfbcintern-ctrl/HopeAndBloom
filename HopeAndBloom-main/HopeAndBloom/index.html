@@ -6,6 +6,218 @@
     <meta name="theme-color" content="#faf7f0" />
     <title>Hope and Bloom | Joyful, Play-Based ABA Therapy</title>
     <link rel="icon" type="image/png" href="/wAsset 13@4x.png" />
+    <style>
+      .app-loading {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.25rem;
+        padding: 2rem;
+        color: #355b45;
+        background:
+          radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.94), transparent 58%),
+          linear-gradient(135deg, #f8f6ed 0%, #eef5eb 52%, #faf4e7 100%);
+        font-family: Poppins, sans-serif;
+        text-align: center;
+      }
+
+      .app-loading::before,
+      .app-loading::after {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        width: clamp(14rem, 32vw, 28rem);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        filter: blur(8px);
+        opacity: 0.68;
+        pointer-events: none;
+      }
+
+      .app-loading::before {
+        top: 4%;
+        left: 3%;
+        background: radial-gradient(circle, rgba(151, 196, 151, 0.58), rgba(151, 196, 151, 0) 70%);
+        animation: app-loading-drift 5s ease-in-out infinite alternate;
+      }
+
+      .app-loading::after {
+        right: 2%;
+        bottom: -7%;
+        background: radial-gradient(circle, rgba(238, 204, 129, 0.48), rgba(238, 204, 129, 0) 70%);
+        animation: app-loading-drift 6s ease-in-out -2s infinite alternate-reverse;
+      }
+
+      .app-loading > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .app-loading > .app-loading-petals {
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .app-loading-petal {
+        position: absolute;
+        width: clamp(0.7rem, 1.4vw, 1.1rem);
+        height: clamp(1.1rem, 2.2vw, 1.7rem);
+        border-radius: 100% 0 100% 0;
+        background: linear-gradient(145deg, rgba(178, 211, 165, 0.9), rgba(107, 155, 118, 0.25));
+        animation: app-loading-petal-drift 3.8s ease-in-out infinite;
+      }
+
+      .app-loading-petal:nth-child(1) {
+        left: 13%;
+        top: 72%;
+        animation-delay: -1.3s;
+      }
+
+      .app-loading-petal:nth-child(2) {
+        left: 27%;
+        top: 25%;
+        animation-delay: -2.7s;
+        animation-duration: 4.5s;
+      }
+
+      .app-loading-petal:nth-child(3) {
+        right: 16%;
+        top: 68%;
+        animation-delay: -0.8s;
+        animation-duration: 4.2s;
+      }
+
+      .app-loading-petal:nth-child(4) {
+        right: 29%;
+        top: 20%;
+        animation-delay: -3.2s;
+      }
+
+      .app-loading-petal:nth-child(5) {
+        left: 48%;
+        top: 82%;
+        animation-delay: -2s;
+        animation-duration: 4.8s;
+      }
+
+      .app-loading-overlay {
+        position: fixed;
+        z-index: 9999;
+        inset: 0;
+        min-height: 100vh;
+      }
+
+      .app-loading-logo {
+        display: block;
+        width: min(80vw, 480px);
+        height: auto;
+        filter: drop-shadow(0 14px 28px rgba(31, 77, 54, 0.16));
+        animation: app-loading-logo-float 2.8s ease-in-out infinite;
+      }
+
+      .app-loading-spinner {
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 4px solid #dce8dc;
+        border-top-color: #6b9b76;
+        border-radius: 50%;
+        box-shadow: 0 0 18px rgba(107, 155, 118, 0.18);
+        animation: app-loading-spin 1s linear infinite;
+      }
+
+      .app-loading-caption {
+        margin: -0.6rem 0 0;
+        color: #577660;
+        font-size: 0.9rem;
+        letter-spacing: 0.04em;
+      }
+
+      .app-loading-progress {
+        width: min(220px, 60vw);
+        height: 4px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(107, 155, 118, 0.16);
+      }
+
+      .app-loading-progress span {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #85b784, #e6c77e, #85b784);
+        transform: scaleX(0);
+        transform-origin: left;
+        animation: app-loading-progress 1.8s ease-out forwards;
+      }
+
+      @keyframes app-loading-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes app-loading-petal-drift {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 20px, 0) rotate(-35deg) scale(0.7);
+        }
+        25% {
+          opacity: 0.55;
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(28px, -54px, 0) rotate(115deg) scale(1.1);
+        }
+      }
+
+      @keyframes app-loading-progress {
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      @keyframes app-loading-drift {
+        from {
+          transform: translate3d(-12px, -8px, 0) scale(0.94);
+        }
+        to {
+          transform: translate3d(22px, 16px, 0) scale(1.08);
+        }
+      }
+
+      @keyframes app-loading-logo-float {
+        0%,
+        100% {
+          transform: translateY(0) scale(1);
+        }
+        50% {
+          transform: translateY(-7px) scale(1.012);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .app-loading::before,
+        .app-loading::after,
+        .app-loading-petal,
+        .app-loading-logo,
+        .app-loading-spinner,
+        .app-loading-progress span {
+          animation: none;
+        }
+
+        .app-loading-progress span {
+          transform: scaleX(0.65);
+        }
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,7 +226,21 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="app-loading" role="status" aria-live="polite">
+        <div class="app-loading-petals" aria-hidden="true">
+          <span class="app-loading-petal"></span>
+          <span class="app-loading-petal"></span>
+          <span class="app-loading-petal"></span>
+          <span class="app-loading-petal"></span>
+          <span class="app-loading-petal"></span>
+        </div>
+        <img class="app-loading-logo" src="/hope-and-bloom-full-logo.png" alt="Hope &amp; Bloom" />
+        <span class="app-loading-spinner" aria-hidden="true"></span>
+        <p class="app-loading-caption">Making room to bloom…</p>
+        <div class="app-loading-progress" aria-hidden="true"><span></span></div>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

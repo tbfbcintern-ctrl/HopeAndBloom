@@ -1,21 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { recordDemoPromoNotification } from '../../data/promoNotifications.js';
-
-const paymentOptions = [
-  { id: 'gcash', label: 'GCash', detail: 'Wallet', mark: 'G' },
-  { id: 'card', label: 'Card', detail: 'Visa or Mastercard', mark: 'VISA' },
-  { id: 'bdo', label: 'BDO', detail: 'Online banking', mark: 'BDO' },
-  { id: 'rcbc', label: 'RCBC', detail: 'Online banking', mark: 'RCBC' },
-  { id: 'landbank', label: 'LANDBANK', detail: 'Online banking', mark: 'LB' },
-  { id: 'cash', label: 'Cash', detail: 'Pay at the center', mark: '₱' }
-];
+import { requestPromoPaymentLink } from '../../data/payments.js';
 
 export function PromoCheckoutDialog({ promo, onClose }) {
   const dialogRef = useRef(null);
   const [parentGuardianName, setParentGuardianName] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('gcash');
-  const [isComplete, setIsComplete] = useState(false);
+  const [contactInfo, setContactInfo] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
+  const [requestComplete, setRequestComplete] = useState(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -25,9 +17,10 @@ export function PromoCheckoutDialog({ promo, onClose }) {
 
     if (promo && !dialog.open) {
       setParentGuardianName('');
-      setPaymentMethod('gcash');
-      setIsComplete(false);
+      setContactInfo('');
+      setIsSubmitting(false);
       setCheckoutError('');
+      setRequestComplete(null);
       dialog.scrollTop = 0;
       dialog.showModal();
     } else if (!promo && dialog.open) {
@@ -41,14 +34,16 @@ export function PromoCheckoutDialog({ promo, onClose }) {
     }
   };
 
-  const simulateCheckout = async (event) => {
+  const submitPaymentLinkRequest = async (event) => {
     event.preventDefault();
+    setIsSubmitting(true);
     try {
-      await recordDemoPromoNotification(promo, paymentMethod, parentGuardianName);
-      setCheckoutError('');
-      setIsComplete(true);
+      const request = await requestPromoPaymentLink(promo.id, parentGuardianName, contactInfo);
+      setRequestComplete(request);
     } catch (error) {
-      setCheckoutError(`Could not notify the admin: ${error.message}`);
+      setCheckoutError(error.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -68,13 +63,13 @@ export function PromoCheckoutDialog({ promo, onClose }) {
           <div className="promo-checkout-main">
             <div className="promo-checkout-header">
               <div>
-                <p className="about-detail-eyebrow">DEMO PAYMENT OPTIONS</p>
-                <h2 id="promo-checkout-title">Choose a Payment Method</h2>
+                <p className="about-detail-eyebrow">PAYMONGO PAYMENT LINK</p>
+                <h2 id="promo-checkout-title">Request a payment link</h2>
               </div>
               <button
                 className="about-detail-close"
                 type="button"
-                aria-label="Close demo checkout"
+                aria-label="Close checkout"
                 onClick={onClose}
               >
                 ×
@@ -82,59 +77,50 @@ export function PromoCheckoutDialog({ promo, onClose }) {
             </div>
             <p className="promo-checkout-package">{promo.name} · {promo.sessions}</p>
 
-            {isComplete ? (
-              <p className="promo-checkout-status" role="status" aria-live="polite">
-                Demo selection recorded for the admin dashboard. No payment was sent to PayMongo, no money was charged, and this package was not activated.
-              </p>
+            {requestComplete ? (
+              <div className="promo-checkout-status" role="status" aria-live="polite">
+                <p>Your request is recorded. The center will create a one-time PayMongo Payment Link and contact you at {contactInfo.trim()}.</p>
+                <p>Request reference: <strong>{requestComplete.referenceNumber}</strong></p>
+                <p>No payment has been made yet. Staff will confirm payment after checking the PayMongo Dashboard.</p>
+              </div>
             ) : (
-              <form className="promo-checkout-form" onSubmit={simulateCheckout}>
+              <form className="promo-checkout-form" onSubmit={submitPaymentLinkRequest}>
                 {checkoutError && <p className="promo-checkout-error" role="alert">{checkoutError}</p>}
-                <fieldset className="promo-payment-methods">
-                  <legend>Pay with</legend>
-                  <div className="promo-payment-method-grid">
-                    {paymentOptions.map(({ id, label, detail, mark }, index) => (
-                      <label
-                        className={`promo-payment-option${paymentMethod === id ? ' is-selected' : ''}`}
-                        key={id}
-                      >
-                        <input
-                          type="radio"
-                          name="demoPaymentMethod"
-                          value={id}
-                          checked={paymentMethod === id}
-                          onChange={() => setPaymentMethod(id)}
-                          required={index === 0}
-                        />
-                        <span className="promo-payment-mark" aria-hidden="true">{mark}</span>
-                        <span className="promo-payment-label">
-                          <strong>{label}</strong>
-                          <small>{detail}</small>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <h3 className="promo-checkout-section-title">Payment details</h3>
                 <div className="form-group">
                   <label htmlFor="promo-parent-guardian-name">Parent/guardian name</label>
                   <input
                     id="promo-parent-guardian-name"
-                    name="demoParentGuardianName"
+                    name="parentGuardianName"
                     type="text"
-                    autoComplete="off"
+                    autoComplete="name"
                     maxLength={100}
-                    placeholder="Test name only"
+                    placeholder="Your name"
                     value={parentGuardianName}
                     onChange={(event) => setParentGuardianName(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="promo-contact-info">Email or mobile number</label>
+                  <input
+                    id="promo-contact-info"
+                    name="contactInfo"
+                    type="text"
+                    autoComplete="off"
+                    maxLength={254}
+                    placeholder="Where the center can send your link"
+                    value={contactInfo}
+                    onChange={(event) => setContactInfo(event.target.value)}
                     aria-describedby="promo-payment-notice"
                     required
                   />
                 </div>
                 <p className="promo-checkout-notice" id="promo-payment-notice" role="note">
-                  Demo checkout only. No payment details are collected or sent, and no real charge will be made. This selection and test name are saved for the admin dashboard.
+                  This sends a request only; it does not charge you. Staff will create and manually send a one-time PayMongo Payment Link to the contact above.
                 </p>
-                <button className="btn promo-checkout-submit" type="submit">
-                  Submit demo checkout <span aria-hidden="true">→</span>
+                <button className="btn promo-checkout-submit" type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Sending request…' : 'Request payment link'}
+                  {!isSubmitting && <span aria-hidden="true"> →</span>}
                 </button>
               </form>
             )}
@@ -153,7 +139,7 @@ export function PromoCheckoutDialog({ promo, onClose }) {
               <strong>{promo.price}</strong>
             </div>
             <div className="promo-checkout-summary-line promo-checkout-summary-due">
-              <span>Due today <small>(demo)</small></span>
+              <span>Amount on payment link</span>
               <strong>{promo.price}</strong>
             </div>
             <p className="promo-checkout-summary-includes">

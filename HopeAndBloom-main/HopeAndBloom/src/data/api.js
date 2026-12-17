@@ -1,4 +1,5 @@
 export const ADMIN_AUTH_REQUIRED_EVENT = 'hope-and-bloom:admin-auth-required';
+export const PARENT_AUTH_REQUIRED_EVENT = 'hope-and-bloom:parent-auth-required';
 
 export async function apiRequest(path, { method = 'GET', body } = {}) {
   const response = await fetch(path, {
@@ -25,6 +26,9 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
   if (!response.ok) {
     if (response.status === 401 && path.startsWith('/api/admin/')) {
       window.dispatchEvent(new Event(ADMIN_AUTH_REQUIRED_EVENT));
+    }
+    if (response.status === 401 && path.startsWith('/api/parent/')) {
+      window.dispatchEvent(new Event(PARENT_AUTH_REQUIRED_EVENT));
     }
     const error = new Error(payload.error || `Request failed with status ${response.status}.`);
     error.status = response.status;

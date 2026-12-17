@@ -26,10 +26,11 @@ import {
   updateTestimonial
 } from '../data/testimonials.js';
 import {
-  getDemoPromoNotifications,
-  markDemoPromoNotificationsRead,
+  getPromoNotifications,
+  markPromoNotificationsRead,
   PROMO_NOTIFICATIONS_UPDATED_EVENT
 } from '../data/promoNotifications.js';
+import { confirmPromoPayment } from '../data/payments.js';
 import { AppointmentSection } from './admin/AppointmentSection.jsx';
 import { ProgramsSection } from './admin/ProgramsSection.jsx';
 import { TestimonialsSection } from './admin/TestimonialsSection.jsx';
@@ -38,6 +39,7 @@ import { AdminSidebar } from './admin/AdminSidebar.jsx';
 import { AppointmentConflictDialog } from './admin/AppointmentConflictDialog.jsx';
 import { DashboardSection, InquiriesSection } from './admin/InquirySections.jsx';
 import { PromoNotificationsSection } from './admin/PromoNotificationsSection.jsx';
+import { ParentPortalAdminSection } from './admin/ParentPortalAdminSection.jsx';
 import { fromDateKey, toDateKey } from '../utils/date.js';
 import { getAdminSession, loginAdmin, logoutAdmin } from '../data/auth.js';
 import { ADMIN_AUTH_REQUIRED_EVENT } from '../data/api.js';
@@ -98,6 +100,11 @@ const sectionCopy = {
     eyebrow: 'PROMO ACTIVITY',
     title: 'Promo alerts',
     description: 'Review demo package selections. They are not verified payments.'
+  },
+  'parent-portal': {
+    eyebrow: 'FAMILY ACCESS',
+    title: 'Parent portal',
+    description: 'Verify family accounts and share child-specific updates with parents.'
   },
   settings: {
     eyebrow: 'ADMINISTRATION',
@@ -209,7 +216,7 @@ export function AdminPage() {
 
     const refreshPromoNotifications = async () => {
       try {
-        const notifications = await getDemoPromoNotifications();
+        const notifications = await getPromoNotifications();
         if (active) {
           setPromoNotifications(notifications);
           setPromoNotificationError('');
@@ -341,7 +348,20 @@ export function AdminPage() {
 
   const markAllPromoNotificationsRead = async () => {
     try {
-      await markDemoPromoNotificationsRead();
+      await markPromoNotificationsRead();
+      setPromoNotificationError('');
+    } catch (error) {
+      setPromoNotificationError(error.message);
+    }
+  };
+
+  const confirmPromoPaymentReceived = async (referenceNumber) => {
+    if (!window.confirm('Confirm only after you have verified this payment as paid in the PayMongo Dashboard.')) {
+      return;
+    }
+    try {
+      await confirmPromoPayment(referenceNumber);
+      setPromoNotifications(await getPromoNotifications());
       setPromoNotificationError('');
     } catch (error) {
       setPromoNotificationError(error.message);
@@ -700,8 +720,11 @@ export function AdminPage() {
               notifications={promoNotifications}
               error={promoNotificationError}
               onMarkAllRead={markAllPromoNotificationsRead}
+              onConfirmPayment={confirmPromoPaymentReceived}
             />
           )}
+
+          {activeSection === 'parent-portal' && <ParentPortalAdminSection />}
 
           {activeSection === 'settings' && (
             <section className="admin-panel admin-settings-panel" aria-label="Admin settings">

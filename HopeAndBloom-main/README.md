@@ -5,13 +5,17 @@ Hope and Bloom Child Development Center website.
 ## MongoDB-backed local development
 
 You need Node.js 20 or newer and a MongoDB database (MongoDB Atlas is supported).
-Create a dedicated database such as `hope_and_bloom`; do not use Atlas's
-`sample_mflix` demo database. Create a database user with access only to this
-database, and allow your development machine in Atlas Network Access.
+Create dedicated databases such as `hope_and_bloom`, `hope_and_bloom_parents`,
+and `hope_and_bloom_admin`; do not use Atlas's `sample_mflix` demo database.
+Give the MongoDB user read/write access to all three databases, and allow your
+development machine in Atlas Network Access.
 
-From the repository root, copy `.env.example` to `.env`. Set `MONGODB_URI`,
-`MONGODB_DB`, and a unique `ADMIN_PASSWORD` of at least 16 characters. Generate
-a session secret with:
+From the repository root, create or update a private `.env` file. Set
+`MONGODB_URI`, `MONGODB_DB`, `MONGODB_PARENT_DB`, `MONGODB_ADMIN_DB`, and a
+unique `ADMIN_PASSWORD` of at least 16 characters. The parent and admin
+database names default to `hope_and_bloom_parents` and
+`hope_and_bloom_admin` if omitted; all three database names must be distinct.
+Generate a session secret with:
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
@@ -49,13 +53,40 @@ npm.cmd run dev
 
 Open the Vite URL (usually `http://localhost:5173/`). The Express API must
 remain running in Terminal 1; Vite proxies requests to it at `/api`. Visit
-`/admin` and sign in with `ADMIN_PASSWORD`. The API seeds the default programs
-on first startup. Inquiries, appointments, programs, testimonials, and demo
-promo alerts are stored in MongoDB and shared across devices in the `inquiries`,
-`appointments`, `programs`, `testimonials`, and `promo_notifications`
-collections.
+`/admin` and sign in with `ADMIN_PASSWORD`. The API stores a salted password
+hash for the primary administrator in the admin database and refreshes it from
+`ADMIN_PASSWORD` on startup. Parent login accounts and their password hashes
+are stored separately in the parent database. Existing parent accounts in the
+main database are copied to the parent database automatically on first startup
+after this change. The API seeds the default programs on first startup.
+Inquiries, appointments, programs, testimonials, promo alerts, and PayMongo
+checkout records are stored in the main MongoDB database and shared across
+devices in the `inquiries`, `appointments`, `programs`, `testimonials`,
+`promo_notifications`, and `promo_payments` collections.
 
 Existing data in browsers' local storage is **not imported automatically**.
+
+### Parent portal
+
+Families can visit `/parent` to register or sign in. New accounts remain pending
+until staff verifies the family and links the correct child in **Admin → Parent
+portal**. Parents can then view only the children linked to their account,
+including center-shared attendance, learning updates, appointments, and general
+announcements. Staff can link additional children to an approved account.
+
+Staff can also add a confirmed promo package to a linked child and record
+payments received by the center. The family portal shows the package total,
+amount paid, and remaining balance; when the balance reaches zero, it shows
+“Paid in full.” These are manual records only and do not charge a payment
+method. Promo subscriptions and payment records are stored in the parent
+database.
+
+Use the parent portal tools in the admin dashboard to post attendance or
+learning updates, schedule child-specific appointments, and publish
+announcements to all families. Parent passwords are stored as salted scrypt
+hashes; parent sessions use a separate HTTP-only cookie from administrator
+sessions. Do not enter medical, diagnostic, or other sensitive clinical
+information in family updates.
 
 ### Production deployment
 
@@ -76,18 +107,36 @@ information. Do not store clinical records or sensitive medical details in this
 website. The Node driver uses its default connection pool; monitor Atlas
 connection counts and request latency before considering pool changes.
 
-### Demo payment preview
+### PayMongo Payment Links
 
-The promo cards still open a demo checkout with a selectable payment method. It
-does not connect to PayMongo, send a payment request, collect payment details,
-charge money, or activate a package. Completing it adds an unverified demo
-alert to the MongoDB-backed admin dashboard; it is not proof of payment.
+The website collects payment-link requests; staff create and share a unique,
+one-time Payment Link for each request from **PayMongo Dashboard → Payment
+Channels → Payment Links**. This flow does not call the PayMongo API, store
+PayMongo credentials, or use webhooks.
+
+1. A family selects a promo and submits their name and email address or mobile
+   number. The site records the request and its server-defined package price;
+   it does not charge the family.
+2. Staff create a Payment Link in the PayMongo Dashboard for that specific
+   request, confirm its amount matches the requested package, and share it with
+   the family using the contact information shown in **Admin → Payment link
+   requests**.
+3. After the PayMongo Dashboard shows the payment as paid, staff click
+   **Confirm paid in PayMongo** on the matching admin request. Do not mark the
+   request paid based only on a customer screenshot or the request reference.
+
+Payment Links are intended for one customer or transaction, not as permanent
+reusable links. The reference displayed by this website is an internal request
+reference, not a PayMongo transaction reference. Older demo alerts remain
+visible and are labelled `LEGACY · DEMO`. Staff still confirms and manages
+promo subscriptions through the parent portal.
 
 ### Production build
 
 From the repository root, run:
 ```powershell
 npm.cmd run build
+npm.cmd test
 ```
 
 ## Project structure
@@ -98,13 +147,16 @@ sections are in `HopeAndBloom-main/HopeAndBloom/src/components/sections/`, and
 the admin interface is divided into focused components in
 `HopeAndBloom-main/HopeAndBloom/src/components/admin/`. Browser-local data
 API data models live in `HopeAndBloom-main/HopeAndBloom/src/data/`; shared date helpers
-are in `HopeAndBloom-main/HopeAndBloom/src/utils/`. Styles are grouped into
-base, public-site, admin, and responsive files under
-`HopeAndBloom-main/HopeAndBloom/src/styles/`. The center photos and logo are in
-`HopeAndBloom-main/images/` and are bundled by Vite. Public-page behaviors are
-initialized from `HopeAndBloom-main/HopeAndBloom/src/interactions.js`. Shared data is accessed
-through `HopeAndBloom-main/HopeAndBloom/src/data/api.js`; the Express API is in
-`server/index.js`.
+are in `HopeAndBloom-main/HopeAndBloom/src/utils/`. Styles live under
+`HopeAndBloom-main/HopeAndBloom/src/styles/`: shared tokens are in `base.css`,
+public-site styles are organized by feature in `styles/site/` and loaded through
+`site.css`, while admin and parent-portal styles remain separate. The center
+photos and logo are in `HopeAndBloom-main/images/` and are bundled by Vite.
+Public-page behaviors are initialized from
+`HopeAndBloom-main/HopeAndBloom/src/interactions.js`. Shared data is accessed
+through `HopeAndBloom-main/HopeAndBloom/src/data/api.js`; the Express API starts
+from `server/index.js`, endpoint handlers are grouped in `server/routes.js`, and
+request validation is in `server/validation.js`.
 
 ## Website details
 

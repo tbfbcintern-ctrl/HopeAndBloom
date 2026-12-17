@@ -142,15 +142,35 @@
   .admin-panel {
     padding: 1rem;
   }
-  nav.main-nav {
-    display: none;
+  .nav-container {
+    gap: 0.45rem;
   }
   header .brand-logo {
-    width: clamp(7rem, 40vw, 10rem);
+    width: clamp(5.5rem, 27vw, 8.5rem);
+  }
+  .nav-menu-trigger {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+  }
+  .main-nav-panel {
+    right: 0;
+    left: auto;
+    grid-template-columns: 1fr;
+    width: min(22rem, calc(100vw - 1.5rem));
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    transform: translateY(-0.5rem);
+  }
+  .site-menu.is-open .main-nav-panel {
+    transform: translateY(0);
+  }
+  .main-nav-panel .nav-menu-parent {
+    grid-column: auto;
   }
   .nav-actions .btn {
     gap: 0.35rem;
-    padding: 0.6rem 0.85rem;
+    padding: 0.55rem 0.65rem;
     font-size: 0.78rem;
   }
   .purpose-grid {
@@ -230,6 +250,15 @@
 }
 
 @media (max-width: 380px) {
+  .nav-cta-label {
+    display: none;
+  }
+  .nav-cta-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 380px) {
   .admin-nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -244,19 +273,6 @@
 }
 
 @media (max-width: 480px) {
-  .promo-payment-method-grid {
-    gap: 0.4rem;
-  }
-  .promo-payment-option {
-    gap: 0.4rem;
-    min-height: 3.2rem;
-    padding: 0.45rem;
-  }
-  .promo-payment-mark {
-    flex-basis: 1.8rem;
-    width: 1.8rem;
-    height: 1.8rem;
-  }
   .promo-payment-label strong {
     font-size: 0.74rem;
   }
